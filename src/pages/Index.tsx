@@ -3,6 +3,7 @@ import Hero from '@/components/Hero';
 import Timeline from '@/components/Timeline';
 import Verde from '@/components/Verde';
 import Footer from '@/components/Footer';
+import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 
 const Index = () => {
   return (
@@ -14,6 +15,7 @@ const Index = () => {
         <Verde />
       </main>
       <Footer />
+      <FloatingWhatsApp />
     </div>
   );
 };

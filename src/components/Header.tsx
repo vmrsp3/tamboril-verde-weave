@@ -7,9 +7,9 @@ const Header = () => {
 
   const navigation = [
     { name: 'Início', href: '#home' },
-    { name: 'Produtos', href: '#produtos' },
+    { name: 'Produtos', href: 'https://www.whatsapp.com/catalog/556484128963/?app_absent=0' },
     { name: 'Acontecendo Agora', href: '#timeline' },
-    { name: 'Verde Assistente', href: '#verde' },
+    { name: 'Verde Assistente', href: '/verde-feedback' },
     { name: 'Universo Tamboril', href: '#universo' },
   ];
 
@@ -41,7 +41,11 @@ const Header = () => {
 
           {/* WhatsApp Verde Button */}
           <div className="hidden md:block">
-            <Button variant="default" className="bg-tamboril-sage hover:bg-tamboril-gold transition-all duration-300">
+            <Button 
+              variant="default" 
+              className="bg-tamboril-sage hover:bg-tamboril-gold transition-all duration-300"
+              onClick={() => window.location.href = '/verde-feedback'}
+            >
               Fale com Verde
             </Button>
           </div>
@@ -73,7 +77,10 @@ const Header = () => {
                   {item.name}
                 </a>
               ))}
-              <Button className="w-full bg-tamboril-sage hover:bg-tamboril-gold">
+              <Button 
+                className="w-full bg-tamboril-sage hover:bg-tamboril-gold"
+                onClick={() => window.location.href = '/verde-feedback'}
+              >
                 Fale com Verde
               </Button>
             </div>

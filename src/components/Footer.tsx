@@ -99,7 +99,7 @@ const Footer = () => {
               <div>
                 <h4 className="font-semibold text-tamboril-cream mb-4">Produtos</h4>
                 <ul className="space-y-3 text-sm">
-                  {['Cerâmica', 'Tecelagem', 'Cestaria', 'Joalheria', 'Decoração', 'Coleções Especiais'].map((item) => (
+                  {['Aparadores', 'Arandelas', 'Abajours', 'Mesas de Centro', 'Estantes', 'Luminárias'].map((item) => (
                     <li key={item}>
                       <a href="#" className="text-tamboril-cream/70 hover:text-tamboril-gold transition-colors">
                         {item}
@@ -130,22 +130,26 @@ const Footer = () => {
                   <div className="flex items-start gap-3">
                     <MapPin className="h-4 w-4 text-tamboril-gold mt-0.5 flex-shrink-0" />
                     <div className="text-tamboril-cream/70">
-                      <p>Região do Cerrado</p>
-                      <p>Minas Gerais, Brasil</p>
+                      <p>Capital do Oeste Goiano</p>
+                      <p>Iporá-GO, Brasil</p>
                     </div>
                   </div>
                   
                   <div className="flex items-center gap-3">
                     <Phone className="h-4 w-4 text-tamboril-gold flex-shrink-0" />
-                    <span className="text-tamboril-cream/70">+55 (31) 9999-9999</span>
+                    <span className="text-tamboril-cream/70">+55 (64)98412-8963</span>
                   </div>
                   
                   <div className="flex items-center gap-3">
                     <Mail className="h-4 w-4 text-tamboril-gold flex-shrink-0" />
-                    <span className="text-tamboril-cream/70">contato@tamboril.com</span>
+                    <span className="text-tamboril-cream/70">encripta@encripta.site</span>
                   </div>
 
-                  <Button variant="outline" className="mt-4 border-tamboril-gold text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-earth">
+                  <Button 
+                    variant="outline" 
+                    className="mt-4 border-tamboril-gold text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-earth"
+                    onClick={() => window.location.href = '/verde-feedback'}
+                  >
                     Fale com Verde
                   </Button>
                 </div>
