@@ -7,9 +7,9 @@ const Timeline = () => {
     {
       id: 1,
       type: 'criacao',
-      title: 'Nova Coleção de Cerâmica',
-      description: 'Inspirada nas texturas do solo do Cerrado, nossa nova linha de cerâmica está tomando forma.',
-      time: '2 horas atrás',
+      title: 'Visão de Ressignificação',
+      description: 'Sonhamos transformar materiais esquecidos em narrativas que conectam pessoas ao Cerrado.',
+      time: 'sempre presente',
       icon: Package,
       color: 'tamboril-gold',
       image: null,
@@ -17,9 +17,9 @@ const Timeline = () => {
     {
       id: 2,
       type: 'sustentabilidade',
-      title: 'Plantio de 50 Mudas Nativas',
-      description: 'Hoje plantamos mudas de pequi e buriti para restaurar 2 hectares do Cerrado.',
-      time: '5 horas atrás',
+      title: 'Compromisso com o Cerrado',
+      description: 'Nossa missão é honrar este bioma subrepresentado, revelando sua beleza e sabedoria.',
+      time: 'essência',
       icon: Leaf,
       color: 'tamboril-sage',
       image: null,
@@ -27,9 +27,9 @@ const Timeline = () => {
     {
       id: 3,
       type: 'comunidade',
-      title: 'Oficina com Artesãs Locais',
-      description: 'Compartilhamos técnicas ancestrais de tecelagem com 15 artesãs da região.',
-      time: '1 dia atrás',
+      title: 'Valorizando Tradições',
+      description: 'Desejamos honrar o conhecimento ancestral e criar pontes entre passado e presente.',
+      time: 'propósito',
       icon: Users,
       color: 'tamboril-earth',
       image: null,
@@ -37,9 +37,9 @@ const Timeline = () => {
     {
       id: 4,
       type: 'impacto',
-      title: 'Família Beneficiada',
-      description: 'A família Silva agora tem uma nova fonte de renda com a venda de fibras naturais.',
-      time: '2 dias atrás',
+      title: 'Lifestyle Consciente',
+      description: 'Acreditamos que cada peça pode ser manifestação física de valores pessoais profundos.',
+      time: 'filosofia',
       icon: Heart,
       color: 'accent',
       image: null,
@@ -47,10 +47,10 @@ const Timeline = () => {
   ];
 
   const typeMap = {
-    criacao: { label: 'Criação', color: 'bg-tamboril-gold' },
-    sustentabilidade: { label: 'Sustentabilidade', color: 'bg-tamboril-sage' },
-    comunidade: { label: 'Comunidade', color: 'bg-tamboril-earth' },
-    impacto: { label: 'Impacto', color: 'bg-accent' },
+    criacao: { label: 'Visão', color: 'bg-tamboril-gold' },
+    sustentabilidade: { label: 'Missão', color: 'bg-tamboril-sage' },
+    comunidade: { label: 'Valores', color: 'bg-tamboril-earth' },
+    impacto: { label: 'Propósito', color: 'bg-accent' },
   };
 
   return (
@@ -60,16 +60,16 @@ const Timeline = () => {
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 bg-tamboril-gold/10 text-tamboril-gold px-4 py-2 rounded-full text-sm font-medium mb-4">
             <Clock className="h-4 w-4" />
-            Acontecendo Agora
+            Sonhando Agora
           </div>
           
           <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-            Acompanhe Nossa <span className="text-tamboril-gold">Jornada</span>
+            Uma <span className="text-tamboril-gold">Visão</span> Nascendo
           </h2>
           
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Cada momento é importante na construção de um futuro mais sustentável. 
-            Veja o que estamos criando e impactando em tempo real.
+            Aqui documentamos os primeiros passos desta missão contemplativa. 
+            Cada reflexão nos aproxima da transformação que sonhamos criar.
           </p>
         </div>
 
@@ -133,20 +133,20 @@ const Timeline = () => {
         {/* Call to Action */}
         <div className="text-center mt-16">
           <p className="text-muted-foreground mb-6">
-            Quer acompanhar nossa jornada mais de perto?
+            Conecte-se com esta visão contemplativa
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Badge variant="outline" className="text-tamboril-gold border-tamboril-gold/30 px-6 py-2 cursor-pointer hover:bg-tamboril-gold/10">
-              Criação (12)
+              Visão
             </Badge>
             <Badge variant="outline" className="text-tamboril-sage border-tamboril-sage/30 px-6 py-2 cursor-pointer hover:bg-tamboril-sage/10">
-              Sustentabilidade (8)
+              Missão
             </Badge>
             <Badge variant="outline" className="text-tamboril-earth border-tamboril-earth/30 px-6 py-2 cursor-pointer hover:bg-tamboril-earth/10">
-              Comunidade (15)
+              Valores
             </Badge>
             <Badge variant="outline" className="text-accent border-accent/30 px-6 py-2 cursor-pointer hover:bg-accent/10">
-              Impacto (23)
+              Propósito
             </Badge>
           </div>
         </div>

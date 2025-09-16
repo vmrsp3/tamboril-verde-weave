@@ -6,23 +6,23 @@ const Verde = () => {
   const features = [
     {
       icon: MessageCircle,
-      title: 'Atendimento Personalizado',
-      description: 'Converse diretamente comigo no WhatsApp para descobrir peças que combinam com seu estilo.',
+      title: 'Conexão Contemplativa',
+      description: 'Sonhamos criar conversas que revelam a beleza oculta nos materiais transformados.',
     },
     {
       icon: Sparkles,
-      title: 'Curadoria Inteligente',
-      description: 'Recomendo produtos baseados em suas preferências e histórico de interesse.',
+      title: 'Sabedoria do Cerrado',
+      description: 'Compartilharemos conhecimentos ancestrais sobre este bioma subrepresentado.',
     },
     {
       icon: Clock,
-      title: 'Disponível 24/7',
-      description: 'Estou sempre aqui para ajudar, a qualquer hora do dia ou da noite.',
+      title: 'Reflexão Constante',
+      description: 'Um espaço para pausa e conexão com valores mais profundos.',
     },
     {
       icon: Heart,
-      title: 'História das Peças',
-      description: 'Conto a história por trás de cada criação, do artesão até chegar em suas mãos.',
+      title: 'Narrativas Verdadeiras',
+      description: 'Cada material terá sua história de transformação honestamente contada.',
     },
   ];
 
@@ -43,8 +43,8 @@ const Verde = () => {
               </h2>
               
               <p className="text-lg text-muted-foreground">
-                Seu assistente pessoal no WhatsApp para descobrir peças únicas, 
-                conhecer histórias inspiradoras e encontrar exatamente o que seu coração busca.
+                Uma visão de futuro: um assistente que conectará pessoas ao Cerrado, 
+                revelando histórias por trás de cada material transformado e filosofia por trás de cada criação.
               </p>
             </div>
 
@@ -153,13 +153,13 @@ const Verde = () => {
           </div>
         </div>
 
-        {/* Statistics */}
+        {/* Vision Pillars */}
         <div className="mt-20 grid grid-cols-2 lg:grid-cols-4 gap-8">
           {[
-            { number: '500+', label: 'Conversas por dia' },
-            { number: '98%', label: 'Satisfação' },
-            { number: '2min', label: 'Tempo médio resposta' },
-            { number: '24/7', label: 'Disponibilidade' },
+            { number: '♡', label: 'Conexão' },
+            { number: '∞', label: 'Sustentabilidade' },
+            { number: '○', label: 'Contemplação' },
+            { number: '◊', label: 'Transformação' },
           ].map((stat, index) => (
             <div key={index} className="text-center animate-fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
               <div className="text-2xl lg:text-3xl font-bold text-tamboril-sage mb-2">{stat.number}</div>

@@ -19,32 +19,32 @@ const Hero = () => {
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 bg-tamboril-gold/10 text-tamboril-gold px-4 py-2 rounded-full text-sm font-medium animate-fade-in-up">
                 <Sparkles className="h-4 w-4" />
-                Artesanato Sustentável do Cerrado
+                Um Sonho Nascendo no Cerrado
               </div>
               
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                <span className="text-tamboril-gold">Vida</span> em Cada
+                <span className="text-tamboril-gold">Ressignificar</span> o
                 <br />
                 <span className="relative">
-                  Detalhe
+                  Cotidiano
                   <span className="absolute -bottom-2 left-0 w-full h-1 bg-golden-gradient rounded-full opacity-60"></span>
                 </span>
               </h1>
               
               <p className="text-lg text-muted-foreground max-w-2xl animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                Descubra peças únicas que celebram a natureza e tradição do Cerrado. 
-                Cada criação carrega a essência da terra e o cuidado artesanal de mãos experientes.
+                Um projeto embrionário que sonha transformar materiais esquecidos em narrativas de conexão com o Cerrado. 
+                Aqui nasce a missão de honrar tradições artesanais e revelar a beleza que habita no descartado.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
               <HeroButton variant="golden" size="lg" className="group">
-                Explorar Coleção
+                Conhecer a Missão
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </HeroButton>
               
               <HeroButton variant="outline" size="lg">
-                Conheça o Verde
+                Descobrir o Cerrado
               </HeroButton>
             </div>
 
@@ -52,10 +52,10 @@ const Hero = () => {
             <div className="flex items-center gap-6 text-sm text-muted-foreground animate-fade-in-up" style={{ animationDelay: '0.8s' }}>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 bg-tamboril-gold rounded-full animate-pulse"></div>
-                <span>Acontecendo Agora</span>
+                <span>Sonhando Agora</span>
               </div>
               <div className="h-4 w-px bg-border"></div>
-              <span>+200 peças criadas este mês</span>
+              <span>Um futuro sendo desenhado</span>
             </div>
           </div>
 
