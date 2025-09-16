@@ -2,41 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* Tamboril Design System - Inspired by the organic tree logo
+Based on the golden branches and natural forms of the Tamboril identity.
 All colors MUST be HSL.
 */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Tamboril Color Palette - Golden Tree Branches */
+    --tamboril-gold: 39 65% 65%;
+    --tamboril-gold-light: 43 75% 75%;
+    --tamboril-gold-dark: 35 55% 45%;
+    --tamboril-earth: 25 35% 25%;
+    --tamboril-earth-light: 30 25% 85%;
+    --tamboril-sage: 95 15% 65%;
+    --tamboril-cream: 45 85% 95%;
+    --tamboril-charcoal: 0 0% 15%;
+
+    /* Base Colors */
+    --background: 45 85% 98%;
+    --foreground: 0 0% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 0% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 0 0% 15%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 39 65% 65%;
+    --primary-foreground: 0 0% 15%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 30 25% 85%;
+    --secondary-foreground: 0 0% 15%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 30 25% 85%;
+    --muted-foreground: 25 15% 45%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 43 75% 75%;
+    --accent-foreground: 0 0% 15%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 30 15% 88%;
+    --input: 30 15% 92%;
+    --ring: 39 65% 65%;
 
-    --radius: 0.5rem;
+    /* Tamboril Gradients */
+    --gradient-golden: linear-gradient(135deg, hsl(var(--tamboril-gold-light)), hsl(var(--tamboril-gold)));
+    --gradient-earth: linear-gradient(180deg, hsl(var(--tamboril-cream)), hsl(var(--tamboril-earth-light)));
+    --gradient-branches: radial-gradient(circle at top, hsl(var(--tamboril-gold) / 0.1), transparent 50%);
+    
+    /* Organic Shadows */
+    --shadow-golden: 0 10px 30px -10px hsl(var(--tamboril-gold) / 0.3);
+    --shadow-soft: 0 4px 20px -4px hsl(var(--tamboril-earth) / 0.15);
+    --shadow-branch: 0 8px 25px -8px hsl(var(--tamboril-gold) / 0.4);
+
+    /* Animations */
+    --transition-organic: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --transition-branch: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+
+    --radius: 1rem;
 
     --sidebar-background: 0 0% 98%;
 
@@ -56,33 +82,39 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    /* Dark mode with golden warmth */
+    --background: 0 0% 8%;
+    --foreground: 45 85% 95%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 12%;
+    --card-foreground: 45 85% 95%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 12%;
+    --popover-foreground: 45 85% 95%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 43 75% 75%;
+    --primary-foreground: 0 0% 8%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 25 35% 18%;
+    --secondary-foreground: 45 85% 95%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 25 35% 18%;
+    --muted-foreground: 30 25% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 39 65% 65%;
+    --accent-foreground: 0 0% 8%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --border: 25 35% 25%;
+    --input: 25 35% 20%;
+    --ring: 39 65% 65%;
+
+    /* Dark mode gradients */
+    --gradient-golden: linear-gradient(135deg, hsl(var(--tamboril-gold)), hsl(var(--tamboril-gold-dark)));
+    --gradient-earth: linear-gradient(180deg, hsl(var(--tamboril-charcoal)), hsl(var(--tamboril-earth)));
+    --gradient-branches: radial-gradient(circle at top, hsl(var(--tamboril-gold) / 0.2), transparent 50%);
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;
@@ -100,6 +132,127 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-light;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  /* Organic Branch Animations */
+  .branch-grow {
+    animation: branchGrow 2s ease-out forwards;
+  }
+
+  .float-gentle {
+    animation: floatGentle 6s ease-in-out infinite;
+  }
+
+  .hero-gradient {
+    background: var(--gradient-earth);
+    position: relative;
+  }
+
+  .hero-gradient::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--gradient-branches);
+    pointer-events: none;
+  }
+
+  /* Golden highlights */
+  .text-golden {
+    color: hsl(var(--tamboril-gold));
+  }
+
+  .text-golden-light {
+    color: hsl(var(--tamboril-gold-light));
+  }
+
+  .bg-golden-gradient {
+    background: var(--gradient-golden);
+  }
+
+  .shadow-golden {
+    box-shadow: var(--shadow-golden);
+  }
+
+  .shadow-branch {
+    box-shadow: var(--shadow-branch);
+  }
+
+  /* Organic button hover effects */
+  .btn-organic {
+    @apply relative overflow-hidden transition-all duration-500;
+  }
+
+  .btn-organic::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: hsl(var(--tamboril-gold) / 0.2);
+    border-radius: 50%;
+    transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+    transform: translate(-50%, -50%);
+  }
+
+  .btn-organic:hover::before {
+    width: 300%;
+    height: 300%;
+  }
+}
+
+@layer utilities {
+  .animate-branch-grow {
+    animation: branchGrow 2s ease-out forwards;
+  }
+
+  .animate-float-gentle {
+    animation: floatGentle 6s ease-in-out infinite;
+  }
+
+  .animate-fade-in-up {
+    animation: fadeInUp 0.8s ease-out forwards;
+  }
+}
+
+@keyframes branchGrow {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

@@ -57,6 +57,17 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        /* Tamboril Brand Colors */
+        tamboril: {
+          gold: "hsl(var(--tamboril-gold))",
+          "gold-light": "hsl(var(--tamboril-gold-light))",
+          "gold-dark": "hsl(var(--tamboril-gold-dark))",
+          earth: "hsl(var(--tamboril-earth))",
+          "earth-light": "hsl(var(--tamboril-earth-light))",
+          sage: "hsl(var(--tamboril-sage))",
+          cream: "hsl(var(--tamboril-cream))",
+          charcoal: "hsl(var(--tamboril-charcoal))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -80,10 +91,41 @@ export default {
             height: "0",
           },
         },
+        "branch-grow": {
+          "0%": {
+            opacity: "0",
+            transform: "scale(0.8) translateY(20px)",
+          },
+          "100%": {
+            opacity: "1",
+            transform: "scale(1) translateY(0)",
+          },
+        },
+        "float-gentle": {
+          "0%, 100%": {
+            transform: "translateY(0px)",
+          },
+          "50%": {
+            transform: "translateY(-10px)",
+          },
+        },
+        "fade-in-up": {
+          "0%": {
+            opacity: "0",
+            transform: "translateY(30px)",
+          },
+          "100%": {
+            opacity: "1",
+            transform: "translateY(0)",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "branch-grow": "branch-grow 2s ease-out forwards",
+        "float-gentle": "float-gentle 6s ease-in-out infinite",
+        "fade-in-up": "fade-in-up 0.8s ease-out forwards",
       },
     },
   },
