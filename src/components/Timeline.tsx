@@ -136,16 +136,32 @@ const Timeline = () => {
             Conecte-se com esta visão contemplativa
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Badge variant="outline" className="text-tamboril-gold border-tamboril-gold/30 px-6 py-2 cursor-pointer hover:bg-tamboril-gold/10">
+            <Badge 
+              variant="outline" 
+              className="text-tamboril-gold border-tamboril-gold/30 px-6 py-2 cursor-pointer hover:bg-tamboril-gold/10 transition-all duration-300"
+              onClick={() => window.location.href = '/vision'}
+            >
               Visão
             </Badge>
-            <Badge variant="outline" className="text-tamboril-sage border-tamboril-sage/30 px-6 py-2 cursor-pointer hover:bg-tamboril-sage/10">
+            <Badge 
+              variant="outline" 
+              className="text-tamboril-sage border-tamboril-sage/30 px-6 py-2 cursor-pointer hover:bg-tamboril-sage/10 transition-all duration-300"
+              onClick={() => window.location.href = '/mission'}
+            >
               Missão
             </Badge>
-            <Badge variant="outline" className="text-tamboril-earth border-tamboril-earth/30 px-6 py-2 cursor-pointer hover:bg-tamboril-earth/10">
+            <Badge 
+              variant="outline" 
+              className="text-tamboril-earth border-tamboril-earth/30 px-6 py-2 cursor-pointer hover:bg-tamboril-earth/10 transition-all duration-300"
+              onClick={() => window.location.href = '/values'}
+            >
               Valores
             </Badge>
-            <Badge variant="outline" className="text-accent border-accent/30 px-6 py-2 cursor-pointer hover:bg-accent/10">
+            <Badge 
+              variant="outline" 
+              className="text-accent border-accent/30 px-6 py-2 cursor-pointer hover:bg-accent/10 transition-all duration-300"
+              onClick={() => window.location.href = '/purpose'}
+            >
               Propósito
             </Badge>
           </div>
