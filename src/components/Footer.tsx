@@ -74,22 +74,33 @@ const Footer = () => {
               {/* Social Links */}
               <div className="flex space-x-4">
                 {[
-                  { icon: Instagram, href: '#' },
-                  { icon: Facebook, href: '#' },
-                  { icon: Youtube, href: '#' },
-                  { icon: Mail, href: '#' },
+                  { icon: Instagram, href: 'https://www.instagram.com/tamborilart/' },
+                  { icon: Facebook, href: 'https://www.facebook.com/profile.php?id=61572462072037' },
                 ].map((social, index) => {
                   const Icon = social.icon;
                   return (
                     <a 
                       key={index}
                       href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="w-10 h-10 bg-tamboril-cream/10 rounded-full flex items-center justify-center text-tamboril-cream hover:bg-tamboril-gold hover:text-tamboril-earth transition-all duration-300"
                     >
                       <Icon className="h-5 w-5" />
                     </a>
                   );
                 })}
+                {/* Pinterest */}
+                <a 
+                  href="https://pin.it/MwNSPSWSN"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-10 h-10 bg-tamboril-cream/10 rounded-full flex items-center justify-center text-tamboril-cream hover:bg-tamboril-gold hover:text-tamboril-earth transition-all duration-300"
+                >
+                  <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 0C5.374 0 0 5.374 0 12s5.374 12 12 12 12-5.374 12-12S18.626 0 12 0zm0 19c-.721 0-1.418-.109-2.073-.312.286-.465.713-1.227.87-1.835l.437-1.664c.228.436.895.819 1.604.819 2.111 0 3.633-1.941 3.633-4.354 0-2.312-1.888-4.042-4.316-4.042-3.021 0-4.625 2.003-4.625 4.137 0 .953.555 2.133 1.444 2.509.14.059.216.033.249-.09l.127-.520c.014-.057.007-.112-.034-.168-.091-.123-.148-.282-.148-.456 0-.586.447-1.124 1.172-1.124.678 0 1.022.463 1.022 1.075 0 .693-.313 1.313-.698 1.834-.17.23-.434.416-.793.416-.623 0-1.099-.463-1.099-1.087 0-.859.521-1.614 1.364-1.614.678 0 1.022.463 1.022 1.075 0 .693-.313 1.313-.698 1.834-.17.23-.434.416-.793.416-.623 0-1.099-.463-1.099-1.087 0-.859.521-1.614 1.364-1.614z"/>
+                  </svg>
+                </a>
               </div>
             </div>
 
@@ -99,7 +110,7 @@ const Footer = () => {
               <div>
                 <h4 className="font-semibold text-tamboril-cream mb-4">Produtos</h4>
                 <ul className="space-y-3 text-sm">
-                  {['Aparadores', 'Arandelas', 'Abajours', 'Mesas de Centro', 'Estantes', 'Luminárias'].map((item) => (
+                  {['Aparadores', 'Arandelas', 'Abajour', 'Mesas de Centro', 'Estantes', 'Luminárias'].map((item) => (
                     <li key={item}>
                       <a href="#" className="text-tamboril-cream/70 hover:text-tamboril-gold transition-colors">
                         {item}

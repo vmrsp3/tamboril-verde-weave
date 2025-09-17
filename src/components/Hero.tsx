@@ -38,12 +38,21 @@ const Hero = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
-              <HeroButton variant="golden" size="lg" className="group">
+              <HeroButton 
+                variant="golden" 
+                size="lg" 
+                className="group"
+                onClick={() => window.location.href = '/know-mission'}
+              >
                 Conhecer a Missão
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </HeroButton>
               
-              <HeroButton variant="outline" size="lg">
+              <HeroButton 
+                variant="outline" 
+                size="lg"
+                onClick={() => window.location.href = '/discover-cerrado'}
+              >
                 Descobrir o Cerrado
               </HeroButton>
             </div>
@@ -66,16 +75,16 @@ const Hero = () => {
               <div className="absolute inset-0 bg-golden-gradient opacity-20 blur-3xl rounded-full scale-150"></div>
               
               {/* Logo Container */}
-              <div className="relative bg-card/80 backdrop-blur-sm rounded-3xl p-8 lg:p-12 shadow-branch border border-border/50">
+              <div className="relative bg-card/80 backdrop-blur-sm rounded-3xl p-4 sm:p-6 lg:p-8 shadow-branch border border-border/50">
                 <img 
                   src={logoImage} 
                   alt="Tamboril - Vida em Cada Detalhe" 
-                  className="w-full max-w-md h-auto object-contain animate-float-gentle"
+                  className="w-full max-w-xs sm:max-w-sm lg:max-w-md h-auto object-contain animate-float-gentle"
                 />
                 
                 {/* Decorative Elements */}
-                <div className="absolute -top-4 -right-4 w-8 h-8 bg-tamboril-gold/30 rounded-full blur-sm"></div>
-                <div className="absolute -bottom-6 -left-6 w-12 h-12 bg-tamboril-gold-light/20 rounded-full blur-lg"></div>
+                <div className="absolute -top-2 -right-2 sm:-top-4 sm:-right-4 w-6 h-6 sm:w-8 sm:h-8 bg-tamboril-gold/30 rounded-full blur-sm"></div>
+                <div className="absolute -bottom-3 -left-3 sm:-bottom-6 sm:-left-6 w-8 h-8 sm:w-12 sm:h-12 bg-tamboril-gold-light/20 rounded-full blur-lg"></div>
               </div>
             </div>
           </div>
