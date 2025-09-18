@@ -1,8 +1,11 @@
 import { MessageCircle, Sparkles, Clock, Heart, ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { HeroButton } from '@/components/ui/hero-button';
+import { useNavigate } from 'react-router-dom';
 
 const Verde = () => {
+  const navigate = useNavigate();
+  
   const features = [
     {
       icon: MessageCircle,
@@ -66,12 +69,21 @@ const Verde = () => {
 
             {/* CTA */}
             <div className="flex flex-col sm:flex-row gap-4">
-              <HeroButton variant="earth" size="lg" className="group">
+              <HeroButton 
+                variant="earth" 
+                size="lg" 
+                className="group"
+                onClick={() => navigate('/verde-feedback')}
+              >
                 Conversar com Verde
                 <MessageCircle className="h-5 w-5 group-hover:scale-110 transition-transform" />
               </HeroButton>
               
-              <HeroButton variant="outline" size="lg">
+              <HeroButton 
+                variant="outline" 
+                size="lg"
+                onClick={() => navigate('/verde-feedback')}
+              >
                 Ver Demonstração
               </HeroButton>
             </div>
