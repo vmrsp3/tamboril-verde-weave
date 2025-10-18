@@ -1,6 +1,7 @@
 import { ArrowLeft, Heart, Sprout, Compass, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
+import founderPhoto from '@/assets/founder-photo.jpg';
 
 const KnowMission = () => {
   const navigate = useNavigate();
@@ -104,6 +105,31 @@ const KnowMission = () => {
               <p className="text-xl leading-relaxed font-bold text-tamboril-gold text-center mt-8">
                 Seja bem-vindo à Tamboril. Seja bem-vindo a essa história.
               </p>
+              
+              {/* Icons Section */}
+              <div className="flex flex-col sm:flex-row gap-6 justify-center items-center mt-12">
+                <button 
+                  onClick={() => window.open('https://chat.whatsapp.com/HyAFg2Oog1s97R8Utl28qU', '_blank')}
+                  className="flex flex-col items-center gap-3 p-6 bg-tamboril-gold/10 rounded-2xl hover:bg-tamboril-gold/20 transition-all duration-300 group"
+                >
+                  <Users className="h-12 w-12 text-tamboril-gold group-hover:scale-110 transition-transform" />
+                  <span className="text-tamboril-earth font-medium">Conecte-se com a Tamboril</span>
+                </button>
+                
+                <button 
+                  onClick={() => window.open('https://vinicius-mendes-ribeiro-8a6xfw9.gamma.site/', '_blank')}
+                  className="flex flex-col items-center gap-3 p-6 bg-tamboril-gold/10 rounded-2xl hover:bg-tamboril-gold/20 transition-all duration-300 group"
+                >
+                  <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-tamboril-gold group-hover:scale-110 transition-transform">
+                    <img 
+                      src={founderPhoto} 
+                      alt="Vinicius Mendes Ribeiro - Fundador da Tamboril" 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="text-tamboril-earth font-medium">Conheça nosso fundador</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -119,14 +145,7 @@ const KnowMission = () => {
             Faça parte da comunidade Tamboril e acompanhe cada passo desta transformação.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button 
-              onClick={() => window.open('https://chat.whatsapp.com/HyAFg2Oog1s97R8Utl28qU', '_blank')}
-              className="bg-tamboril-gold text-tamboril-earth hover:bg-tamboril-gold-light px-8 py-3 group"
-            >
-              <Users className="h-5 w-5 mr-2 group-hover:scale-110 transition-transform" />
-              Conecte-se com a Tamboril
-            </Button>
-            <Button 
+            <Button
               onClick={() => window.open('https://api.whatsapp.com/send/?phone=5564984128963&text&type=phone_number&app_absent=0', '_blank')}
               className="bg-tamboril-gold text-tamboril-earth hover:bg-tamboril-gold-light px-8 py-3"
             >
