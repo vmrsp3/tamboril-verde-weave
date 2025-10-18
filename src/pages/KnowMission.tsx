@@ -1,4 +1,4 @@
-import { ArrowLeft, Heart, Sprout, Compass } from 'lucide-react';
+import { ArrowLeft, Heart, Sprout, Compass, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 
@@ -119,6 +119,13 @@ const KnowMission = () => {
             Faça parte da comunidade Tamboril e acompanhe cada passo desta transformação.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              onClick={() => window.open('https://chat.whatsapp.com/HyAFg2Oog1s97R8Utl28qU', '_blank')}
+              className="bg-tamboril-gold text-tamboril-earth hover:bg-tamboril-gold-light px-8 py-3 group"
+            >
+              <Users className="h-5 w-5 mr-2 group-hover:scale-110 transition-transform" />
+              Conecte-se com a Tamboril
+            </Button>
             <Button 
               onClick={() => window.open('https://api.whatsapp.com/send/?phone=5564984128963&text&type=phone_number&app_absent=0', '_blank')}
               className="bg-tamboril-gold text-tamboril-earth hover:bg-tamboril-gold-light px-8 py-3"
