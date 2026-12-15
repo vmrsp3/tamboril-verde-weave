@@ -1,0 +1,168 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { getFeaturedProducts } from '@/services/productService';
+import { Product } from '@/types/product';
+
+export const FeaturedProducts = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getFeaturedProducts()
+      .then((data) => setProducts(data))
+      .catch((err) => console.error('Erro ao carregar destaques:', err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const formatCurrency = (val: number) => {
+    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  };
+
+  return (
+    <section id="destaques" className="py-24 bg-background border-b border-border/40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 pb-6 border-b border-border/40">
+          <div className="max-w-2xl">
+            <span className="text-[11px] uppercase tracking-[0.28em] text-tamboril-gold font-mono font-medium block mb-2">
+              Acervo de Colecionador • Edição Limitada
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-serif font-medium text-foreground tracking-tight">
+              Obras em Exposição
+            </h2>
+            <p className="text-muted-foreground/90 mt-3 text-sm sm:text-base font-light leading-relaxed">
+              Cada exemplar é esculpido individualmente a partir de raízes e troncos centenários resgatados do Cerrado, respeitando a morfologia orgânica e os veios naturais da madeira.
+            </p>
+          </div>
+          <Link
+            to="/catalogo"
+            className="mt-6 md:mt-0 inline-flex items-center text-xs uppercase tracking-[0.2em] font-mono text-tamboril-gold hover:text-tamboril-gold-dark transition-colors group"
+          >
+            Ver Catálogo Geral
+            <ArrowRight className="ml-2 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="rounded-xl border border-border/60 bg-card p-4 space-y-4 animate-pulse">
+                <div className="w-full h-72 bg-muted rounded-lg" />
+                <div className="h-4 bg-muted rounded w-3/4" />
+                <div className="h-4 bg-muted rounded w-1/2" />
+                <div className="h-8 bg-muted rounded w-full" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
+            {products.map((product) => {
+              const pixPrice = product.pixDiscountPercent
+                ? product.price * (1 - product.pixDiscountPercent / 100)
+                : product.price;
+
+              return (
+                <article
+                  key={product.id}
+                  className="group bg-card rounded-xl border border-border/60 overflow-hidden hover:border-tamboril-gold/50 transition-all duration-500 flex flex-col justify-between"
+                >
+                  {/* Image Container - Clean Museum Framing */}
+                  <Link to={`/produto/${product.slug}`} className="relative aspect-[4/3] overflow-hidden bg-tamboril-obsidian block">
+                    <img
+                      src={product.featuredImage}
+                      alt={product.name}
+                      className="w-full h-full object-cover grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                      loading="lazy"
+                    />
+
+                    {/* Discrete Minimalist Labels */}
+                    <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
+                      {product.isUnique && (
+                        <span className="px-2.5 py-1 rounded bg-black/75 backdrop-blur-md text-[10px] font-mono uppercase tracking-widest text-tamboril-gold border border-tamboril-gold/30">
+                          Exemplar Único
+                        </span>
+                      )}
+                    </div>
+
+                    {product.serialNumber && (
+                      <div className="absolute bottom-3 right-3 px-2 py-0.5 rounded bg-black/75 backdrop-blur-md text-[10px] font-mono text-zinc-300 border border-white/10">
+                        {product.serialNumber}
+                      </div>
+                    )}
+                  </Link>
+
+                  {/* Body Content - Gallery Legend Style */}
+                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div>
+                      {/* Curatorial Metadata Line */}
+                      <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
+                        <span className="text-tamboril-gold font-medium">{product.woodType}</span>
+                        <span>{product.dimensions.length} × {product.dimensions.width} × {product.dimensions.height} cm</span>
+                      </div>
+
+                      <Link to={`/produto/${product.slug}`}>
+                        <h3 className="text-xl font-serif font-medium text-foreground group-hover:text-tamboril-gold transition-colors line-clamp-1 leading-snug">
+                          {product.name}
+                        </h3>
+                      </Link>
+
+                      <p className="text-xs text-muted-foreground/80 line-clamp-2 mt-2 font-sans font-light leading-relaxed">
+                        {product.description}
+                      </p>
+                    </div>
+
+                    {/* Pricing & Acquisition */}
+                    <div className="pt-4 border-t border-border/40 space-y-4">
+                      <div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xl font-mono font-medium text-foreground tracking-tight">
+                            {formatCurrency(pixPrice)}
+                          </span>
+                          {product.pixDiscountPercent && (
+                            <span className="text-[11px] font-mono text-tamboril-gold">
+                              à vista no PIX ({product.pixDiscountPercent}% off)
+                            </span>
+                          )}
+                        </div>
+                        {product.installmentPrice && (
+                          <p className="text-[11px] text-muted-foreground/80 mt-0.5 font-light">
+                            ou {product.installmentPrice.installments}x de {formatCurrency(product.installmentPrice.amount)} sem juros
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full text-xs font-mono uppercase tracking-wider border-border/80 hover:border-tamboril-gold text-foreground rounded-lg"
+                          asChild
+                        >
+                          <Link to={`/produto/${product.slug}`}>
+                            Ficha Técnica
+                          </Link>
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="w-full text-xs font-mono uppercase tracking-wider bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold rounded-lg shadow-sm"
+                          asChild
+                        >
+                          <Link to={`/produto/${product.slug}`}>
+                            Adquirir Peça
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default FeaturedProducts;

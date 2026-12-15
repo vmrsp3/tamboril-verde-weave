@@ -1,18 +1,22 @@
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import Timeline from '@/components/Timeline';
-import Verde from '@/components/Verde';
+import CategoryGrid from '@/components/home/CategoryGrid';
+import FeaturedProducts from '@/components/home/FeaturedProducts';
+import FounderManifesto from '@/components/home/FounderManifesto';
+import BrandValues from '@/components/home/BrandValues';
 import Footer from '@/components/Footer';
 import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 
 const Index = () => {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-background">
       <Header />
       <main>
         <Hero />
-        <Timeline />
-        <Verde />
+        <CategoryGrid />
+        <FeaturedProducts />
+        <FounderManifesto />
+        <BrandValues />
       </main>
       <Footer />
       <FloatingWhatsApp />
