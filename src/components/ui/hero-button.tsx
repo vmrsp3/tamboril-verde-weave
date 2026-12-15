@@ -10,10 +10,10 @@ const heroButtonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground shadow-golden hover:shadow-branch hover:scale-105",
-        golden: "bg-golden-gradient text-foreground shadow-golden hover:shadow-branch hover:scale-105",
-        outline: "border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-primary-foreground shadow-soft hover:shadow-golden",
-        ghost: "text-primary hover:bg-primary hover:text-primary-foreground",
-        earth: "bg-tamboril-earth text-tamboril-cream shadow-soft hover:bg-tamboril-earth-light hover:text-tamboril-earth hover:shadow-golden",
+        golden: "bg-golden-gradient text-tamboril-obsidian font-bold shadow-manifesto-gold hover:shadow-branch hover:scale-105",
+        outline: "border border-tamboril-gold/60 bg-transparent text-foreground hover:border-tamboril-gold hover:text-tamboril-gold shadow-soft hover:shadow-manifesto-gold",
+        ghost: "text-tamboril-gold hover:bg-tamboril-gold/10 hover:text-tamboril-gold",
+        earth: "bg-tamboril-earth text-tamboril-cream shadow-soft hover:bg-tamboril-earth-light hover:text-tamboril-cream hover:shadow-golden",
       },
       size: {
         default: "h-12 px-8 py-3",

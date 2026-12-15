@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -67,7 +68,13 @@ export default {
           sage: "hsl(var(--tamboril-sage))",
           cream: "hsl(var(--tamboril-cream))",
           charcoal: "hsl(var(--tamboril-charcoal))",
+          obsidian: "hsl(var(--tamboril-obsidian))",
+          graphite: "hsl(var(--tamboril-graphite))",
         },
+      },
+      boxShadow: {
+        "manifesto-gold": "0 0 30px -5px rgba(197, 155, 86, 0.25)",
+        "manifesto-hover": "0 0 35px -2px rgba(197, 155, 86, 0.35)",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -129,5 +136,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

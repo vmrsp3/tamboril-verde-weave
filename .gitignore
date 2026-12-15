@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment & Temporary files
+.env
+.env.*
+!.env.example
+.tmp/
