@@ -1,13 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { getFeaturedProducts } from '@/services/productService';
+import { formatStoreCurrency } from '@/lib/productAdapter';
+import { useStoreManifest } from '@/hooks/useStoreManifest';
 import { Product } from '@/types/product';
 
 export const FeaturedProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const { manifest } = useStoreManifest();
 
   useEffect(() => {
     getFeaturedProducts()
@@ -15,10 +19,6 @@ export const FeaturedProducts = () => {
       .catch((err) => console.error('Erro ao carregar destaques:', err))
       .finally(() => setLoading(false));
   }, []);
-
-  const formatCurrency = (val: number) => {
-    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  };
 
   return (
     <section id="destaques" className="py-24 bg-background border-b border-border/40">
@@ -58,29 +58,51 @@ export const FeaturedProducts = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
             {products.map((product) => {
+              const currency = product.currency || manifest.currency || 'BRL';
+              const locale = manifest.locale || 'pt-BR';
+              const compareAt = product.compareAtPrice ?? product.originalPrice ?? null;
+              const hasCompareAt = typeof compareAt === 'number' && compareAt > product.price;
+              const isOutOfStock = product.inStock === false || product.availability === 'sold';
               const pixPrice = product.pixDiscountPercent
                 ? product.price * (1 - product.pixDiscountPercent / 100)
                 : product.price;
+              const hasDims =
+                product.dimensions.length > 0 || product.dimensions.width > 0 || product.dimensions.height > 0;
+              const metaLabel = product.woodType || product.brand || product.categoryObj?.name || 'Catálogo';
 
               return (
                 <article
                   key={product.id}
                   className="group bg-card rounded-xl border border-border/60 overflow-hidden hover:border-tamboril-gold/50 transition-all duration-500 flex flex-col justify-between"
                 >
-                  {/* Image Container - Clean Museum Framing */}
-                  <Link to={`/produto/${product.slug}`} className="relative aspect-[4/3] overflow-hidden bg-tamboril-obsidian block">
-                    <img
-                      src={product.featuredImage}
-                      alt={product.name}
-                      className="w-full h-full object-cover grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
-                      loading="lazy"
-                    />
+                  <Link
+                    to={`/produto/${product.slug}`}
+                    className="relative aspect-[4/3] overflow-hidden bg-tamboril-obsidian block"
+                  >
+                    {product.featuredImage ? (
+                      <img
+                        src={product.featuredImage}
+                        alt={product.name}
+                        className={`w-full h-full object-cover transition-all duration-700 ${
+                          isOutOfStock
+                            ? 'grayscale opacity-70'
+                            : 'grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105'
+                        }`}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <ProductImageFallback name={product.name} />
+                    )}
 
-                    {/* Discrete Minimalist Labels */}
                     <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
                       {product.isUnique && (
                         <span className="px-2.5 py-1 rounded bg-black/75 backdrop-blur-md text-[10px] font-mono uppercase tracking-widest text-tamboril-gold border border-tamboril-gold/30">
                           Exemplar Único
+                        </span>
+                      )}
+                      {isOutOfStock && (
+                        <span className="px-2.5 py-1 rounded bg-red-950/90 backdrop-blur-md text-[10px] font-mono uppercase tracking-widest text-red-200 border border-red-700/60">
+                          Esgotado
                         </span>
                       )}
                     </div>
@@ -92,13 +114,15 @@ export const FeaturedProducts = () => {
                     )}
                   </Link>
 
-                  {/* Body Content - Gallery Legend Style */}
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div>
-                      {/* Curatorial Metadata Line */}
                       <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
-                        <span className="text-tamboril-gold font-medium">{product.woodType}</span>
-                        <span>{product.dimensions.length} × {product.dimensions.width} × {product.dimensions.height} cm</span>
+                        <span className="text-tamboril-gold font-medium truncate max-w-[60%]">{metaLabel}</span>
+                        {hasDims && (
+                          <span>
+                            {product.dimensions.length} × {product.dimensions.width} × {product.dimensions.height} cm
+                          </span>
+                        )}
                       </div>
 
                       <Link to={`/produto/${product.slug}`}>
@@ -112,12 +136,16 @@ export const FeaturedProducts = () => {
                       </p>
                     </div>
 
-                    {/* Pricing & Acquisition */}
                     <div className="pt-4 border-t border-border/40 space-y-4">
                       <div>
+                        {hasCompareAt && (
+                          <p className="text-[11px] font-mono text-muted-foreground line-through">
+                            De {formatStoreCurrency(compareAt, currency, locale)}
+                          </p>
+                        )}
                         <div className="flex items-baseline gap-2">
                           <span className="text-xl font-mono font-medium text-foreground tracking-tight">
-                            {formatCurrency(pixPrice)}
+                            {formatStoreCurrency(pixPrice, currency, locale)}
                           </span>
                           {product.pixDiscountPercent && (
                             <span className="text-[11px] font-mono text-tamboril-gold">
@@ -127,7 +155,8 @@ export const FeaturedProducts = () => {
                         </div>
                         {product.installmentPrice && (
                           <p className="text-[11px] text-muted-foreground/80 mt-0.5 font-light">
-                            ou {product.installmentPrice.installments}x de {formatCurrency(product.installmentPrice.amount)} sem juros
+                            ou {product.installmentPrice.installments}x de{' '}
+                            {formatStoreCurrency(product.installmentPrice.amount, currency, locale)} sem juros
                           </p>
                         )}
                       </div>
@@ -139,17 +168,16 @@ export const FeaturedProducts = () => {
                           className="w-full text-xs font-mono uppercase tracking-wider border-border/80 hover:border-tamboril-gold text-foreground rounded-lg"
                           asChild
                         >
-                          <Link to={`/produto/${product.slug}`}>
-                            Ficha Técnica
-                          </Link>
+                          <Link to={`/produto/${product.slug}`}>Ficha Técnica</Link>
                         </Button>
                         <Button
                           size="sm"
+                          disabled={isOutOfStock}
                           className="w-full text-xs font-mono uppercase tracking-wider bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold rounded-lg shadow-sm"
                           asChild
                         >
                           <Link to={`/produto/${product.slug}`}>
-                            Adquirir Peça
+                            {isOutOfStock ? 'Indisponível' : 'Adquirir Peça'}
                           </Link>
                         </Button>
                       </div>

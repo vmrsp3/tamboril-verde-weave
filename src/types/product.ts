@@ -1,4 +1,14 @@
-export type ProductCategory = 
+import {
+  CatalogSortOption,
+  EncriptaAttribute,
+  EncriptaCategoryRef,
+  EncriptaDimensions,
+  EncriptaProductMedia,
+  EncriptaProductOption,
+  EncriptaProductVariant,
+} from './encripta';
+
+export type LegacyProductCategory =
   | 'decoracoes-madeira-pequeno'
   | 'decoracoes-madeira-medio'
   | 'decoracoes-industriais-pequeno'
@@ -12,10 +22,13 @@ export type ProductCategory =
   | 'mesinhas-centro'
   | 'acessorios-carteiras';
 
+// Aceita categorias dinâmicas vindas do Encripta além das 12 linhas iniciais
+export type ProductCategory = string;
+
 export type ProductAvailability = 'in_stock' | 'made_to_order' | 'sold';
 
 export interface ProductDimensions {
-  length: number;        // Comprimento em cm
+  length: number;        // Comprimento/profundidade em cm
   width: number;         // Largura em cm
   height: number;        // Altura em cm
   topThickness?: number; // Espessura do tampo em cm (quando aplicável)
@@ -35,41 +48,71 @@ export interface Product {
   category: ProductCategory;
   price: number;
   originalPrice?: number;
-  pixDiscountPercent?: number; // Desconto à vista no PIX (ex: 5% ou 10%)
+  pixDiscountPercent?: number;
   installmentPrice?: InstallmentPlan;
-  
+
+  // Campos canônicos Encripta (Seção 3)
+  gtin?: string | null;
+  type?: 'product' | 'service' | string;
+  brand?: string | null;
+  status?: string;
+  displayOrder?: number;
+  searchKeywords?: string[];
+  updatedAt?: string;
+  compareAtPrice?: number | null;
+  currency?: string;
+  inStock?: boolean;
+  stockQty?: number | null;
+  categoryObj?: EncriptaCategoryRef | null;
+  subcategoryObj?: EncriptaCategoryRef | null;
+  attributes?: EncriptaAttribute[];
+  canonicalDimensions?: EncriptaDimensions;
+  media?: EncriptaProductMedia;
+  hasRealImage?: boolean;
+  source?: 'encripta' | 'local';
+
+  // Grade & Variações — Bloco A (Seção 4.1)
+  hasVariants?: boolean;
+  options?: EncriptaProductOption[];
+  variants?: EncriptaProductVariant[];
+
   // Atributos de Alta Marcenaria & Autenticidade
-  woodType: string;           // Espécie botânica da madeira (ex.: Tamboril, Vinhático, Ipê, Pequi, Aroeira)
-  woodOrigin: string;         // Procedência ecológica (ex.: "Raiz resgatada em Iporá-GO")
-  finish: string;             // Acabamento (ex.: "Óleo mineral puro atóxico e cera de abelha silvestre")
+  woodType: string;
+  woodOrigin: string;
+  finish: string;
   dimensions: ProductDimensions;
-  weightKg: number;           // Peso estimado para cálculo de frete especializado
-  
+  weightKg: number;
+
   // Exclusividade e Propósito
-  isUnique: boolean;          // Verdadeiro para peças únicas numeradas (quantidade máx. = 1)
-  serialNumber?: string;      // Registro de autenticidade (ex.: "TAM-2026-001")
-  hasCertificate: boolean;    // Acompanha certificado físico assinado pelo artesão
-  
+  isUnique: boolean;
+  serialNumber?: string;
+  hasCertificate: boolean;
+
   // Disponibilidade e Mídia
   availability: ProductAvailability;
-  leadTimeDays?: number;      // Prazo de produção em dias úteis (para peças sob encomenda)
-  images: string[];           // Galeria de fotografias em alta resolução
+  leadTimeDays?: number;
+  images: string[];
   featuredImage: string;
-  
+
   // Narrativa & Especificações
   description: string;
-  storytelling: string;       // História da peça e da madeira resgatada
+  storytelling: string;
   careInstructions?: string[];
-  isFeatured?: boolean;       // Peça em destaque na Home
+  isFeatured?: boolean;
 }
 
 export interface ProductFilter {
   category?: ProductCategory | 'todas';
+  subcategory?: string | 'todas';
   woodType?: string;
   minPrice?: number;
   maxPrice?: number;
   availability?: ProductAvailability;
+  inStock?: boolean;
   isUnique?: boolean;
   search?: string;
-  sortBy?: 'price_asc' | 'price_desc' | 'featured' | 'newest';
+  updatedSince?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: CatalogSortOption | 'newest';
 }

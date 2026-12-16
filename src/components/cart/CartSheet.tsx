@@ -1,49 +1,64 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  X, 
-  ShoppingBag, 
-  Trash2, 
-  Plus, 
-  Minus, 
-  Truck, 
-  ShieldCheck, 
-  ArrowRight, 
+import {
+  X,
+  ShoppingBag,
+  Trash2,
+  Plus,
+  Minus,
+  Truck,
+  ShieldCheck,
+  ArrowRight,
   Sparkles,
-  MessageCircle 
+  Tag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { useCart } from '@/hooks/useCart';
+import { useStoreManifest } from '@/hooks/useStoreManifest';
+import { formatStoreCurrency } from '@/lib/productAdapter';
 import { calculateShipping } from '@/services/shippingService';
 
 export const CartSheet = () => {
-  const { 
-    items, 
-    isOpen, 
-    closeCart, 
-    removeItem, 
-    updateQuantity, 
-    subtotal, 
-    total, 
+  const {
+    items,
+    isOpen,
+    closeCart,
+    removeItem,
+    updateQuantity,
+    subtotal,
+    appliedCoupon,
+    couponDiscount,
+    total,
     totalPix,
-    shippingQuote, 
-    setShippingQuote 
+    shippingQuote,
+    setShippingQuote,
+    applyCoupon,
+    removeCoupon,
   } = useCart();
 
+  const { manifest } = useStoreManifest();
   const navigate = useNavigate();
+
   const [cep, setCep] = useState('');
   const [calculatingFreight, setCalculatingFreight] = useState(false);
   const [freightError, setFreightError] = useState<string | null>(null);
 
+  const [couponCode, setCouponCode] = useState('');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
   if (!isOpen) return null;
 
-  const formatCurrency = (val: number) => {
-    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  };
+  const currency = manifest.currency || 'BRL';
+  const locale = manifest.locale || 'pt-BR';
 
-  const totalWeight = items.reduce((sum, item) => sum + item.product.weightKg * item.quantity, 0);
+  const totalWeight = items.reduce(
+    (sum, item) => sum + (item.dimensions?.weight || item.product.weightKg || 1) * item.quantity,
+    0,
+  );
 
   const handleCalculateShipping = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +71,10 @@ export const CartSheet = () => {
     setCalculatingFreight(true);
     setFreightError(null);
     try {
-      const quotes = await calculateShipping(cleanCep, Math.max(20, totalWeight));
+      const quotes = await calculateShipping(cleanCep, Math.max(1, totalWeight), {
+        originZip: manifest.shipping_origin_zip,
+        items,
+      });
       if (quotes.length > 0) {
         setShippingQuote(quotes[0]);
       }
@@ -68,6 +86,19 @@ export const CartSheet = () => {
     }
   };
 
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setValidatingCoupon(true);
+    setCouponError(null);
+    const res = await applyCoupon(couponCode);
+    setValidatingCoupon(false);
+    if (!res.ok) {
+      setCouponError(res.message);
+    } else {
+      setCouponCode('');
+    }
+  };
+
   const handleGoToCheckout = () => {
     closeCart();
     navigate('/checkout');
@@ -75,23 +106,17 @@ export const CartSheet = () => {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
-      <div 
+      <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-fade-in"
-        onClick={closeCart} 
+        onClick={closeCart}
       />
 
-      {/* Slide-over panel */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
         <aside className="w-screen max-w-md bg-card border-l border-border/80 shadow-2xl flex flex-col justify-between animate-fade-in-up">
-          
-          {/* Header */}
           <div className="p-6 border-b border-border/80 flex items-center justify-between bg-card">
             <div className="flex items-center space-x-2">
               <ShoppingBag className="h-5 w-5 text-tamboril-gold" />
-              <h2 className="text-xl font-serif font-bold text-foreground">
-                Sacola de Obras
-              </h2>
+              <h2 className="text-xl font-serif font-bold text-foreground">Sacola de Obras</h2>
               <Badge variant="outline" className="text-xs border-border/80">
                 {items.length} {items.length === 1 ? 'item' : 'itens'}
               </Badge>
@@ -105,20 +130,17 @@ export const CartSheet = () => {
             </button>
           </div>
 
-          {/* Body Content */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {items.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-tamboril-gold/15 text-tamboril-gold flex items-center justify-center">
                   <ShoppingBag className="h-8 w-8" />
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-foreground">
-                  Sua sacola está vazia
-                </h3>
+                <h3 className="text-lg font-serif font-semibold text-foreground">Sua sacola está vazia</h3>
                 <p className="text-xs text-muted-foreground max-w-xs">
                   Nenhuma obra autoral foi adicionada ainda. Explore nosso acervo de peças únicas em madeira maciça.
                 </p>
-                <Button 
+                <Button
                   className="bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold"
                   onClick={() => {
                     closeCart();
@@ -130,87 +152,92 @@ export const CartSheet = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {items.map((item) => (
-                  <div 
-                    key={item.product.id}
-                    className="p-4 rounded-xl border border-border/80 bg-background flex gap-4 transition-all"
-                  >
-                    {/* Thumbnail */}
-                    <Link 
-                      to={`/produto/${item.product.slug}`} 
-                      onClick={closeCart}
-                      className="w-20 h-20 rounded-lg overflow-hidden bg-muted shrink-0 block border border-border/80"
+                {items.map((item) => {
+                  const atMaxStock =
+                    typeof item.maxStock === 'number' && item.maxStock >= 0 && item.quantity >= item.maxStock;
+                  return (
+                    <div
+                      key={item.itemKey}
+                      className="p-4 rounded-xl border border-border/80 bg-background flex gap-4 transition-all"
                     >
-                      <img 
-                        src={item.product.featuredImage} 
-                        alt={item.product.name}
-                        className="w-full h-full object-cover" 
-                      />
-                    </Link>
+                      <Link
+                        to={`/produto/${item.product.slug}`}
+                        onClick={closeCart}
+                        className="w-20 h-20 rounded-lg overflow-hidden bg-muted shrink-0 block border border-border/80"
+                      >
+                        {item.imageUrl || item.product.featuredImage ? (
+                          <img
+                            src={item.imageUrl || item.product.featuredImage}
+                            alt={item.product.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ProductImageFallback compact name={item.product.name} className="w-full h-full" />
+                        )}
+                      </Link>
 
-                    {/* Information */}
-                    <div className="flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-start justify-between gap-1">
-                          <Link 
-                            to={`/produto/${item.product.slug}`}
-                            onClick={closeCart}
-                            className="font-serif font-bold text-sm text-foreground hover:text-tamboril-gold transition-colors line-clamp-1"
-                          >
-                            {item.product.name}
-                          </Link>
-                          <button
-                            onClick={() => removeItem(item.product.id)}
-                            className="text-muted-foreground hover:text-destructive p-1 transition-colors"
-                            title="Remover da sacola"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                      <div className="flex-1 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between gap-1">
+                            <Link
+                              to={`/produto/${item.product.slug}`}
+                              onClick={closeCart}
+                              className="font-serif font-bold text-sm text-foreground hover:text-tamboril-gold transition-colors line-clamp-1"
+                            >
+                              {item.product.name}
+                            </Link>
+                            <button
+                              onClick={() => removeItem(item.itemKey)}
+                              className="text-muted-foreground hover:text-destructive p-1 transition-colors"
+                              title="Remover da sacola"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          <p className="text-[11px] text-muted-foreground">
+                            {item.variantTitle ? `${item.variantTitle} • ` : ''}
+                            {item.product.woodType}
+                          </p>
+
+                          {item.product.isUnique && (
+                            <div className="inline-flex items-center gap-1 mt-1 text-[10px] text-tamboril-gold font-medium bg-tamboril-gold/10 px-2 py-0.5 rounded border border-tamboril-gold/20">
+                              <Sparkles className="h-2.5 w-2.5" />
+                              Exemplar Único
+                            </div>
+                          )}
                         </div>
 
-                        <p className="text-[11px] text-muted-foreground">
-                          {item.product.woodType}
-                        </p>
+                        <div className="flex items-center justify-between pt-2">
+                          {item.product.isUnique ? (
+                            <span className="text-[11px] text-muted-foreground italic">Qtd: 1 (Exclusivo)</span>
+                          ) : (
+                            <div className="flex items-center border border-border/80 rounded-md">
+                              <button
+                                onClick={() => updateQuantity(item.itemKey, item.quantity - 1)}
+                                className="p-1 text-muted-foreground hover:text-foreground"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <span className="px-2 text-xs font-mono font-medium">{item.quantity}</span>
+                              <button
+                                disabled={atMaxStock}
+                                onClick={() => updateQuantity(item.itemKey, item.quantity + 1)}
+                                className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-40"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+                          )}
 
-                        {item.product.isUnique && (
-                          <div className="inline-flex items-center gap-1 mt-1 text-[10px] text-tamboril-gold font-medium bg-tamboril-gold/10 px-2 py-0.5 rounded border border-tamboril-gold/20">
-                            <Sparkles className="h-2.5 w-2.5" />
-                            Exemplar Único
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Controls and Price */}
-                      <div className="flex items-center justify-between pt-2">
-                        {item.product.isUnique ? (
-                          <span className="text-[11px] text-muted-foreground italic">
-                            Qtd: 1 (Exclusivo)
+                          <span className="font-mono font-bold text-sm text-foreground">
+                            {formatStoreCurrency(item.priceSnapshot * item.quantity, currency, locale)}
                           </span>
-                        ) : (
-                          <div className="flex items-center border border-border/80 rounded-md">
-                            <button
-                              onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                              className="p-1 text-muted-foreground hover:text-foreground"
-                            >
-                              <Minus className="h-3 w-3" />
-                            </button>
-                            <span className="px-2 text-xs font-mono font-medium">{item.quantity}</span>
-                            <button
-                              onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                              className="p-1 text-muted-foreground hover:text-foreground"
-                            >
-                              <Plus className="h-3 w-3" />
-                            </button>
-                          </div>
-                        )}
-
-                        <span className="font-mono font-bold text-sm text-foreground">
-                          {formatCurrency(item.priceSnapshot * item.quantity)}
-                        </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {/* Freight Calculator Box inside Cart */}
                 <div className="p-4 rounded-xl bg-background border border-border/80 space-y-3">
@@ -220,7 +247,9 @@ export const CartSheet = () => {
                       Frete Especializado
                     </span>
                     {shippingQuote && (
-                      <span className="text-tamboril-gold font-mono">{formatCurrency(shippingQuote.price)}</span>
+                      <span className="text-tamboril-gold font-mono">
+                        {formatStoreCurrency(shippingQuote.price, currency, locale)}
+                      </span>
                     )}
                   </div>
 
@@ -233,9 +262,9 @@ export const CartSheet = () => {
                       onChange={(e) => setCep(e.target.value)}
                       className="text-xs h-8 font-mono bg-card border-border/80 focus:border-tamboril-gold"
                     />
-                    <Button 
-                      type="submit" 
-                      variant="secondary" 
+                    <Button
+                      type="submit"
+                      variant="secondary"
                       size="sm"
                       disabled={calculatingFreight}
                       className="text-xs h-8 px-3 border border-border/80"
@@ -244,13 +273,59 @@ export const CartSheet = () => {
                     </Button>
                   </form>
 
-                  {freightError && (
-                    <p className="text-[11px] text-destructive">{freightError}</p>
-                  )}
+                  {freightError && <p className="text-[11px] text-destructive">{freightError}</p>}
 
                   {shippingQuote && (
                     <p className="text-[11px] text-muted-foreground">
-                      {shippingQuote.carrierName} ({shippingQuote.estimatedDaysMin} a {shippingQuote.estimatedDaysMax} dias úteis com seguro total).
+                      {shippingQuote.carrierName} ({shippingQuote.estimatedDaysMin} a{' '}
+                      {shippingQuote.estimatedDaysMax} dias úteis com seguro total).
+                    </p>
+                  )}
+                </div>
+
+                {/* Coupon Box (Bloco B) */}
+                <div className="p-4 rounded-xl bg-background border border-border/80 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Tag className="h-3.5 w-3.5 text-tamboril-gold" />
+                      Cupom Promocional
+                    </span>
+                    {appliedCoupon && (
+                      <button
+                        type="button"
+                        onClick={removeCoupon}
+                        className="text-[11px] text-destructive hover:underline"
+                      >
+                        Remover ({appliedCoupon.code})
+                      </button>
+                    )}
+                  </div>
+
+                  {!appliedCoupon && (
+                    <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                      <Input
+                        type="text"
+                        placeholder="Código do cupom"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        className="text-xs h-8 font-mono uppercase bg-card border-border/80 focus:border-tamboril-gold"
+                      />
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="sm"
+                        disabled={validatingCoupon || !couponCode.trim()}
+                        className="text-xs h-8 px-3 border border-border/80"
+                      >
+                        {validatingCoupon ? '...' : 'Aplicar'}
+                      </Button>
+                    </form>
+                  )}
+
+                  {couponError && <p className="text-[11px] text-destructive">{couponError}</p>}
+                  {appliedCoupon && (
+                    <p className="text-[11px] text-emerald-400 font-mono">
+                      Desconto {appliedCoupon.code}: - {formatStoreCurrency(couponDiscount, currency, locale)}
                     </p>
                   )}
                 </div>
@@ -258,32 +333,39 @@ export const CartSheet = () => {
             )}
           </div>
 
-          {/* Footer Totals & Checkout Button */}
           {items.length > 0 && (
             <div className="p-6 border-t border-border/80 bg-card space-y-4 shadow-lg">
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between text-muted-foreground">
                   <span>Subtotal</span>
-                  <span className="font-mono">{formatCurrency(subtotal)}</span>
+                  <span className="font-mono">{formatStoreCurrency(subtotal, currency, locale)}</span>
                 </div>
+                {couponDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-400 font-medium">
+                    <span>Cupom ({appliedCoupon?.code})</span>
+                    <span className="font-mono">- {formatStoreCurrency(couponDiscount, currency, locale)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-muted-foreground">
                   <span>Frete Especializado</span>
                   <span className="font-mono">
-                    {shippingQuote ? formatCurrency(shippingQuote.price) : 'A calcular'}
+                    {shippingQuote ? formatStoreCurrency(shippingQuote.price, currency, locale) : 'A calcular'}
                   </span>
                 </div>
                 <div className="flex justify-between text-emerald-400 font-medium">
                   <span>À vista no PIX com desconto</span>
-                  <span className="font-mono font-bold">{formatCurrency(totalPix)}</span>
+                  <span className="font-mono font-bold">{formatStoreCurrency(totalPix, currency, locale)}</span>
                 </div>
                 <div className="flex justify-between text-sm font-bold text-foreground pt-2 border-t border-border/80">
                   <span>Total</span>
-                  <span className="font-mono text-lg text-foreground">{formatCurrency(total)}</span>
+                  <span className="font-mono text-lg text-foreground">
+                    {formatStoreCurrency(total, currency, locale)}
+                  </span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Button 
+                <Button
                   className="w-full bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-bold text-sm h-12 shadow-manifesto-gold"
                   onClick={handleGoToCheckout}
                 >

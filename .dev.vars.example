@@ -1,0 +1,9 @@
+# Segredos locais para Cloudflare Pages Functions (NUNCA versionar .dev.vars no Git)
+# Copie este arquivo para .dev.vars apenas no ambiente local de desenvolvimento.
+# Em produção, cadastre estes 2 segredos no painel do Cloudflare Pages (Environment Variables > Secret).
+
+# Chave simétrica usada para derivar AES-256-GCM e cifrar segredos na tabela site_integration_settings
+SITE_ENCRYPTION_KEY="troque-por-chave-forte-min-32-caracteres"
+
+# Senha mestra do painel administrativo /admin (emite cookie HttpOnly assinado)
+SITE_ADMIN_PASSWORD="troque-por-senha-admin-forte"

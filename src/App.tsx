@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +13,8 @@ import OrderConfirmation from "./pages/OrderConfirmation";
 import NotFound from "./pages/NotFound";
 import { CartProvider } from "./context/CartContext";
 import CartSheet from "./components/cart/CartSheet";
+
+const AdminEncripta = lazy(() => import("./pages/AdminEncripta"));
 
 const queryClient = new QueryClient();
 
@@ -31,7 +34,21 @@ const App = () => (
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/pedido-confirmado/:orderId" element={<OrderConfirmation />} />
             <Route path="/carrinho" element={<Navigate to="/checkout" replace />} />
-            
+            <Route
+              path="/admin"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="min-h-screen bg-background text-foreground flex items-center justify-center text-sm">
+                      Carregando painel...
+                    </div>
+                  }
+                >
+                  <AdminEncripta />
+                </Suspense>
+              }
+            />
+
             {/* Redirecionamentos de rotas conceituais antigas para a página unificada do Manifesto */}
             <Route path="/know-mission" element={<Navigate to="/sobre" replace />} />
             <Route path="/discover-cerrado" element={<Navigate to="/sobre" replace />} />

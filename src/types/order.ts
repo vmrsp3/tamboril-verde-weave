@@ -1,8 +1,8 @@
-import { CartItem, ShippingQuote } from './cart';
+import { AppliedCoupon, CartItem, ShippingQuote } from './cart';
 
 export type PaymentMethod = 'pix' | 'credit_card' | 'concierge_whatsapp';
 
-export type OrderStatus = 
+export type OrderStatus =
   | 'pending'
   | 'confirmed'
   | 'in_production'
@@ -32,22 +32,26 @@ export interface CustomerInfo {
 
 export interface Order {
   id: string;
-  orderNumber: string;        // Ex.: "TAM-PED-2026-0042"
+  orderNumber: string; // Ex.: "PED-2026-0042"
   createdAt: string;
   status: OrderStatus;
+  currency?: string;
   customer: CustomerInfo;
   items: CartItem[];
   shipping: ShippingQuote;
   paymentMethod: PaymentMethod;
+  installments?: number;
+  couponCode?: string | null;
+  couponDiscount?: number;
   subtotal: number;
   shippingCost: number;
   discount: number;
   total: number;
   pixDiscountApplied?: boolean;
-  
+
   // Metadados para o Sistema Encripta
   encriptaSyncStatus?: 'synced' | 'pending' | 'mock_local';
-  encriptaOrderId?: string;
+  encriptaOrderId?: string | null;
 }
 
 export interface CreateOrderDTO {
@@ -55,4 +59,10 @@ export interface CreateOrderDTO {
   items: CartItem[];
   shipping: ShippingQuote;
   paymentMethod: PaymentMethod;
+  installments?: number;
+  coupon?: AppliedCoupon | null;
+  notes?: string;
+  currency?: string;
 }
+
+export type CreateOrderInput = CreateOrderDTO;

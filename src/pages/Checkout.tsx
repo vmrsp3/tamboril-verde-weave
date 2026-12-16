@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-  ShieldCheck, 
-  Truck, 
-  MessageCircle, 
-  CreditCard, 
-  QrCode, 
-  Check, 
-  ArrowLeft, 
-  Lock, 
-  Sparkles,
-  TreePine,
-  ChevronRight
+import {
+  ShieldCheck,
+  MessageCircle,
+  CreditCard,
+  QrCode,
+  Check,
+  ArrowLeft,
+  Lock,
+  ChevronRight,
+  Tag,
+  Truck,
 } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -19,21 +18,39 @@ import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { useCart } from '@/hooks/useCart';
+import { useStoreManifest } from '@/hooks/useStoreManifest';
+import { formatStoreCurrency } from '@/lib/productAdapter';
 import { orderService } from '@/services/orderService';
-import { CreateOrderInput, PaymentMethod } from '@/types/order';
+import { calculateShipping } from '@/services/shippingService';
+import { CreateOrderDTO, PaymentMethod } from '@/types/order';
 
 export const Checkout = () => {
-  const { items, subtotal, shippingPrice, total, totalPix, shippingQuote, clearCart } = useCart();
+  const {
+    items,
+    subtotal,
+    shippingPrice,
+    appliedCoupon,
+    couponDiscount,
+    total,
+    totalPix,
+    shippingQuote,
+    setShippingQuote,
+    applyCoupon,
+    removeCoupon,
+    clearCart,
+  } = useCart();
+
+  const { manifest } = useStoreManifest();
   const navigate = useNavigate();
 
-  // Estados do formulário
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerDocument, setCustomerDocument] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
 
-  // Endereço
   const [cep, setCep] = useState('');
   const [street, setStreet] = useState('');
   const [number, setNumber] = useState('');
@@ -41,24 +58,66 @@ export const Checkout = () => {
   const [neighborhood, setNeighborhood] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('GO');
+  const [calculatingFreight, setCalculatingFreight] = useState(false);
 
-  // Método de pagamento selecionado
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('concierge_assisted');
+  const [couponCode, setCouponCode] = useState('');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
+
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('concierge_whatsapp');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Cartão simulado
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
   const [installments, setInstallments] = useState(1);
 
-  const formatCurrency = (val: number) => {
-    return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const currency = manifest.currency || 'BRL';
+  const locale = manifest.locale || 'pt-BR';
+  const finalTotal = paymentMethod === 'pix' ? totalPix : total;
+
+  const totalWeightKg = items.reduce(
+    (sum, i) => sum + (i.dimensions?.weight || i.product.weightKg || 1) * i.quantity,
+    0,
+  );
+
+  const handleRecalculateShipping = async () => {
+    const cleanZip = cep.replace(/\D/g, '');
+    if (cleanZip.length !== 8) {
+      setErrorMessage('Informe um CEP válido com 8 dígitos para calcular o frete.');
+      return;
+    }
+    setCalculatingFreight(true);
+    setErrorMessage(null);
+    try {
+      const quotes = await calculateShipping(cleanZip, Math.max(1, totalWeightKg), {
+        originZip: manifest.shipping_origin_zip,
+        items,
+      });
+      if (quotes.length > 0) {
+        setShippingQuote(quotes[0]);
+      }
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Falha ao calcular frete.');
+    } finally {
+      setCalculatingFreight(false);
+    }
   };
 
-  const finalTotal = paymentMethod === 'pix' ? totalPix : total;
+  const handleApplyCoupon = async () => {
+    setValidatingCoupon(true);
+    setCouponFeedback(null);
+    const res = await applyCoupon(couponCode, customerDocument || customerEmail || null);
+    setValidatingCoupon(false);
+    if (res.ok) {
+      setCouponCode('');
+      setCouponFeedback(res.message);
+    } else {
+      setCouponFeedback(res.message);
+    }
+  };
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,46 +137,49 @@ export const Checkout = () => {
     setErrorMessage(null);
 
     try {
-      const orderPayload: CreateOrderInput = {
+      let resolvedQuote = shippingQuote;
+      if (!resolvedQuote) {
+        const quotes = await calculateShipping(cep, Math.max(1, totalWeightKg), {
+          originZip: manifest.shipping_origin_zip,
+          items,
+        });
+        resolvedQuote = quotes[0];
+      }
+
+      const orderPayload: CreateOrderDTO = {
         customer: {
-          name: customerName,
+          fullName: customerName,
           email: customerEmail,
           phone: customerPhone,
           document: customerDocument,
-        },
-        shippingAddress: {
-          street,
-          number,
-          complement: complement || undefined,
-          neighborhood,
-          city,
-          state,
-          zipCode: cep,
+          address: {
+            street,
+            number,
+            complement: complement || undefined,
+            neighborhood,
+            city,
+            state,
+            zipCode: cep,
+          },
+          notes: orderNotes || 'Pedido gerado na Loja Virtual Oficial TamborilArt',
         },
         items,
-        shippingQuote: shippingQuote || {
-          serviceId: 'carrier_specialized',
-          serviceName: 'Transportadora Especializada (Gradil de Madeira & Seguro Total)',
-          price: shippingPrice,
-          estimatedDaysMin: 5,
-          estimatedDaysMax: 10,
-          carrierName: 'Expresso Cargas Especiais',
-          isSpecializedFurniture: true,
-        },
+        shipping: resolvedQuote,
         paymentMethod,
-        notes: 'Pedido gerado na Loja Virtual Oficial TamborilArt',
+        installments: paymentMethod === 'credit_card' ? installments : 1,
+        coupon: appliedCoupon,
+        currency,
+        notes: orderNotes || 'Pedido gerado na Loja Virtual Oficial TamborilArt',
       };
 
       const createdOrder = await orderService.createOrder(orderPayload);
 
-      // Se for fechamento assistido por Concierge, abre o WhatsApp com a mensagem formatada
-      if (paymentMethod === 'concierge_assisted') {
-        const whatsappMsg = orderService.formatWhatsAppOrderMessage(createdOrder);
-        const url = `https://api.whatsapp.com/send/?phone=5564984128963&text=${encodeURIComponent(whatsappMsg)}&type=phone_number&app_absent=0`;
+      if (paymentMethod === 'concierge_whatsapp') {
+        const encoded = orderService.generateWhatsAppConciergeMessage(createdOrder);
+        const url = `https://api.whatsapp.com/send/?phone=5564984128963&text=${encoded}&type=phone_number&app_absent=0`;
         window.open(url, '_blank');
       }
 
-      // Limpar sacola e navegar para página de confirmação
       clearCart();
       navigate(`/pedido-confirmado/${createdOrder.id}`, { state: { order: createdOrder } });
     } catch (err: unknown) {
@@ -157,13 +219,16 @@ export const Checkout = () => {
       <Header />
 
       <main className="flex-1 pt-24 pb-24">
-        {/* Breadcrumb Header */}
         <div className="border-b border-border bg-background py-4 mb-8">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <nav className="flex items-center space-x-2 text-xs text-muted-foreground">
-              <Link to="/" className="hover:text-tamboril-gold transition-colors">Início</Link>
+              <Link to="/" className="hover:text-tamboril-gold transition-colors">
+                Início
+              </Link>
               <ChevronRight className="h-3 w-3" />
-              <Link to="/catalogo" className="hover:text-tamboril-gold transition-colors">Catálogo</Link>
+              <Link to="/catalogo" className="hover:text-tamboril-gold transition-colors">
+                Catálogo
+              </Link>
               <ChevronRight className="h-3 w-3" />
               <span className="text-foreground font-medium">Finalização do Pedido</span>
             </nav>
@@ -188,14 +253,13 @@ export const Checkout = () => {
 
           <form onSubmit={handleSubmitOrder}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-              
-              {/* Left Column: Form Fields */}
               <div className="lg:col-span-7 space-y-8">
-                
                 {/* 1. Dados Pessoais */}
                 <div className="p-6 rounded-2xl bg-card border border-border/80 space-y-4">
                   <h2 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">1</span>
+                    <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">
+                      1
+                    </span>
                     Dados do Comprador / Colecionador
                   </h2>
                   <p className="text-xs text-muted-foreground font-light">
@@ -256,7 +320,9 @@ export const Checkout = () => {
                 {/* 2. Endereço de Entrega */}
                 <div className="p-6 rounded-2xl bg-card border border-border/80 space-y-4">
                   <h2 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">2</span>
+                    <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">
+                      2
+                    </span>
                     Endereço de Entrega
                   </h2>
                   <p className="text-xs text-muted-foreground font-light">
@@ -266,15 +332,28 @@ export const Checkout = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                     <div>
                       <label className="text-xs font-semibold text-foreground block mb-1">CEP</label>
-                      <Input
-                        required
-                        type="text"
-                        maxLength={9}
-                        placeholder="76200-000"
-                        value={cep}
-                        onChange={(e) => setCep(e.target.value)}
-                        className="text-xs bg-background font-mono border-border/80 focus:border-tamboril-gold"
-                      />
+                      <div className="flex gap-1.5">
+                        <Input
+                          required
+                          type="text"
+                          maxLength={9}
+                          placeholder="76200-000"
+                          value={cep}
+                          onChange={(e) => setCep(e.target.value)}
+                          className="text-xs bg-background font-mono border-border/80 focus:border-tamboril-gold"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRecalculateShipping}
+                          disabled={calculatingFreight}
+                          className="shrink-0 text-[11px] px-2.5 border-border/80"
+                          title="Calcular Frete"
+                        >
+                          <Truck className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
 
                     <div className="sm:col-span-2">
@@ -343,27 +422,46 @@ export const Checkout = () => {
                         onChange={(e) => setState(e.target.value)}
                         className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs text-foreground focus:outline-none focus:border-tamboril-gold"
                       >
-                        {['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].map((uf) => (
-                          <option key={uf} value={uf}>{uf}</option>
+                        {[
+                          'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
+                          'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+                          'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+                        ].map((uf) => (
+                          <option key={uf} value={uf}>
+                            {uf}
+                          </option>
                         ))}
                       </select>
+                    </div>
+
+                    <div className="sm:col-span-3">
+                      <label className="text-xs font-semibold text-foreground block mb-1">
+                        Observações de Entrega (opcional)
+                      </label>
+                      <Input
+                        type="text"
+                        placeholder="Ex.: Restrição de horário de recebimento ou observação para a transportadora"
+                        value={orderNotes}
+                        onChange={(e) => setOrderNotes(e.target.value)}
+                        className="text-xs bg-background border-border/80 focus:border-tamboril-gold"
+                      />
                     </div>
                   </div>
                 </div>
 
                 {/* 3. Forma de Pagamento & Fechamento */}
-                {/* 3. Forma de Pagamento & Fechamento */}
                 <div className="p-6 rounded-2xl bg-card border border-border/80 space-y-4">
                   <h2 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">3</span>
+                    <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">
+                      3
+                    </span>
                     Modalidade de Fechamento do Pedido
                   </h2>
 
                   <div className="grid grid-cols-1 gap-3 pt-2">
-                    {/* Opção A: Concierge VIP (WhatsApp) */}
-                    <label 
+                    <label
                       className={`p-4 rounded-xl border-2 flex items-start gap-3 cursor-pointer transition-all ${
-                        paymentMethod === 'concierge_assisted'
+                        paymentMethod === 'concierge_whatsapp'
                           ? 'border-tamboril-gold bg-tamboril-gold/10'
                           : 'border-border/80 bg-background hover:border-tamboril-gold/40'
                       }`}
@@ -371,8 +469,8 @@ export const Checkout = () => {
                       <input
                         type="radio"
                         name="payment"
-                        checked={paymentMethod === 'concierge_assisted'}
-                        onChange={() => setPaymentMethod('concierge_assisted')}
+                        checked={paymentMethod === 'concierge_whatsapp'}
+                        onChange={() => setPaymentMethod('concierge_whatsapp')}
                         className="mt-1 text-tamboril-gold focus:ring-tamboril-gold accent-tamboril-gold"
                       />
                       <div className="space-y-1">
@@ -391,8 +489,7 @@ export const Checkout = () => {
                       </div>
                     </label>
 
-                    {/* Opção B: PIX Direto com Desconto */}
-                    <label 
+                    <label
                       className={`p-4 rounded-xl border-2 flex items-start gap-3 cursor-pointer transition-all ${
                         paymentMethod === 'pix'
                           ? 'border-tamboril-gold bg-tamboril-gold/10'
@@ -413,7 +510,7 @@ export const Checkout = () => {
                             PIX à Vista (com desconto imediato)
                           </span>
                           <span className="text-xs font-semibold text-emerald-400 font-mono">
-                            {formatCurrency(totalPix)}
+                            {formatStoreCurrency(totalPix, currency, locale)}
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground leading-relaxed font-light">
@@ -422,8 +519,7 @@ export const Checkout = () => {
                       </div>
                     </label>
 
-                    {/* Opção C: Cartão de Crédito */}
-                    <label 
+                    <label
                       className={`p-4 rounded-xl border-2 flex items-start gap-3 cursor-pointer transition-all ${
                         paymentMethod === 'credit_card'
                           ? 'border-tamboril-gold bg-tamboril-gold/10'
@@ -451,7 +547,6 @@ export const Checkout = () => {
                     </label>
                   </div>
 
-                  {/* Campos do Cartão (se selecionado) */}
                   {paymentMethod === 'credit_card' && (
                     <div className="p-4 rounded-xl bg-background border border-border/80 space-y-4 animate-fade-in-up mt-4">
                       <div>
@@ -512,7 +607,7 @@ export const Checkout = () => {
                         >
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                             <option key={n} value={n}>
-                              {n}x de {formatCurrency(total / n)} sem juros
+                              {n}x de {formatStoreCurrency(total / n, currency, locale)} sem juros
                             </option>
                           ))}
                         </select>
@@ -520,78 +615,135 @@ export const Checkout = () => {
                     </div>
                   )}
                 </div>
-
               </div>
 
-              {/* Right Column: Order Summary & Action */}
+              {/* Right Column: Order Summary */}
               <div className="lg:col-span-5 space-y-6">
                 <div className="p-6 rounded-2xl bg-card border border-border/80 shadow-manifesto-gold space-y-6 sticky top-28">
                   <h3 className="font-serif font-bold text-foreground text-lg pb-3 border-b border-border/80">
                     Resumo do Pedido ({items.length} {items.length === 1 ? 'peça' : 'peças'})
                   </h3>
 
-                  {/* Items List */}
                   <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
                     {items.map((item) => (
-                      <div key={item.product.id} className="flex gap-3 text-xs">
-                        <img 
-                          src={item.product.featuredImage} 
-                          alt={item.product.name}
-                          className="w-14 h-14 rounded-lg object-cover bg-muted shrink-0 border border-border/80"
-                        />
+                      <div key={item.itemKey} className="flex gap-3 text-xs">
+                        {item.imageUrl || item.product.featuredImage ? (
+                          <img
+                            src={item.imageUrl || item.product.featuredImage}
+                            alt={item.product.name}
+                            className="w-14 h-14 rounded-lg object-cover bg-muted shrink-0 border border-border/80"
+                          />
+                        ) : (
+                          <ProductImageFallback
+                            compact
+                            name={item.product.name}
+                            className="w-14 h-14 rounded-lg shrink-0 border border-border/80"
+                          />
+                        )}
                         <div className="flex-1 flex flex-col justify-between">
                           <div>
                             <h4 className="font-serif font-bold text-foreground line-clamp-1">
                               {item.product.name}
                             </h4>
                             <p className="text-[11px] text-muted-foreground">
+                              {item.variantTitle ? `${item.variantTitle} • ` : ''}
                               {item.product.woodType}
                             </p>
                             {item.product.isUnique && (
-                              <span className="text-[10px] text-tamboril-gold font-medium">
-                                Exemplar Único
-                              </span>
+                              <span className="text-[10px] text-tamboril-gold font-medium">Exemplar Único</span>
                             )}
                           </div>
                           <div className="flex justify-between items-center text-foreground font-mono">
                             <span className="text-muted-foreground">Qtd: {item.quantity}</span>
-                            <span className="font-bold">{formatCurrency(item.priceSnapshot * item.quantity)}</span>
+                            <span className="font-bold">
+                              {formatStoreCurrency(item.priceSnapshot * item.quantity, currency, locale)}
+                            </span>
                           </div>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Financial Breakdown */}
+                  {/* Cupom no Checkout */}
+                  <div className="pt-3 border-t border-border/80 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                      <span className="flex items-center gap-1.5">
+                        <Tag className="h-3.5 w-3.5 text-tamboril-gold" />
+                        Cupom de Desconto
+                      </span>
+                      {appliedCoupon && (
+                        <button
+                          type="button"
+                          onClick={removeCoupon}
+                          className="text-[11px] text-destructive hover:underline"
+                        >
+                          Remover
+                        </button>
+                      )}
+                    </div>
+                    {!appliedCoupon && (
+                      <div className="flex gap-2">
+                        <Input
+                          type="text"
+                          placeholder="Código promocional"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          className="text-xs h-9 font-mono uppercase bg-background border-border/80"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={validatingCoupon || !couponCode.trim()}
+                          onClick={handleApplyCoupon}
+                          className="text-xs h-9 border-border/80"
+                        >
+                          {validatingCoupon ? '...' : 'Aplicar'}
+                        </Button>
+                      </div>
+                    )}
+                    {couponFeedback && (
+                      <p className={`text-[11px] ${appliedCoupon ? 'text-emerald-400' : 'text-destructive'}`}>
+                        {couponFeedback}
+                      </p>
+                    )}
+                  </div>
+
                   <div className="space-y-2 pt-4 border-t border-border/80 text-xs">
                     <div className="flex justify-between text-muted-foreground">
                       <span>Subtotal das Obras</span>
-                      <span className="font-mono">{formatCurrency(subtotal)}</span>
+                      <span className="font-mono">{formatStoreCurrency(subtotal, currency, locale)}</span>
                     </div>
+
+                    {couponDiscount > 0 && (
+                      <div className="flex justify-between text-emerald-400 font-medium">
+                        <span>Cupom ({appliedCoupon?.code})</span>
+                        <span className="font-mono">- {formatStoreCurrency(couponDiscount, currency, locale)}</span>
+                      </div>
+                    )}
 
                     <div className="flex justify-between text-muted-foreground">
                       <span>Frete Especializado</span>
                       <span className="font-mono">
-                        {shippingPrice > 0 ? formatCurrency(shippingPrice) : 'Incluso / Grátis'}
+                        {shippingPrice > 0 ? formatStoreCurrency(shippingPrice, currency, locale) : 'A calcular / Incluso'}
                       </span>
                     </div>
 
-                    {paymentMethod === 'pix' && (
+                    {paymentMethod === 'pix' && total - totalPix > 0 && (
                       <div className="flex justify-between text-emerald-400 font-semibold">
                         <span>Desconto Especial no PIX</span>
-                        <span className="font-mono">- {formatCurrency(total - totalPix)}</span>
+                        <span className="font-mono">- {formatStoreCurrency(total - totalPix, currency, locale)}</span>
                       </div>
                     )}
 
                     <div className="flex justify-between items-baseline pt-3 border-t border-border/80 text-foreground">
                       <span className="text-base font-serif font-bold">Total a Pagar</span>
                       <span className="text-2xl font-mono font-bold text-foreground">
-                        {formatCurrency(finalTotal)}
+                        {formatStoreCurrency(finalTotal, currency, locale)}
                       </span>
                     </div>
                   </div>
 
-                  {/* Final Submit Button */}
                   <Button
                     type="submit"
                     disabled={submitting}
@@ -599,7 +751,7 @@ export const Checkout = () => {
                   >
                     {submitting ? (
                       'Registrando Pedido...'
-                    ) : paymentMethod === 'concierge_assisted' ? (
+                    ) : paymentMethod === 'concierge_whatsapp' ? (
                       <>
                         <MessageCircle className="mr-2 h-5 w-5" />
                         Finalizar Pedido com Concierge
@@ -612,7 +764,6 @@ export const Checkout = () => {
                     )}
                   </Button>
 
-                  {/* Guarantees Box */}
                   <div className="p-4 rounded-xl bg-tamboril-obsidian text-tamboril-cream border border-tamboril-gold/30 text-xs space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold text-tamboril-gold">
                       <ShieldCheck className="h-4 w-4" />
@@ -624,7 +775,6 @@ export const Checkout = () => {
                   </div>
                 </div>
               </div>
-
             </div>
           </form>
         </div>

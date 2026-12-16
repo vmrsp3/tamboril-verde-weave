@@ -1,10 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  ArrowRight,
-  MessageCircle
-} from 'lucide-react';
-import { CATEGORY_GROUPS } from '@/data/categories';
+import { ArrowRight, MessageCircle } from 'lucide-react';
+import { useCategories } from '@/hooks/useCategories';
 
 interface CategoriesMegaMenuProps {
   isOpen: boolean;
@@ -13,12 +10,11 @@ interface CategoriesMegaMenuProps {
 
 export const CategoriesMegaMenu = ({ isOpen, onClose }: CategoriesMegaMenuProps) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const { categoryGroups } = useCategories();
 
-  // Fechar ao clicar fora ou pressionar ESC
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        // Ignorar se o clique veio do botão disparador
         const trigger = (event.target as HTMLElement)?.closest('[data-categories-trigger]');
         if (!trigger) {
           onClose();
@@ -45,8 +41,13 @@ export const CategoriesMegaMenu = ({ isOpen, onClose }: CategoriesMegaMenuProps)
 
   const handleConcierge = () => {
     onClose();
-    const text = encodeURIComponent('Olá! Gostaria de consultar a disponibilidade de peças decorativas de pequeno/médio porte na TamborilArt.');
-    window.open(`https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`, '_blank');
+    const text = encodeURIComponent(
+      'Olá! Gostaria de consultar a disponibilidade de peças decorativas de pequeno/médio porte na TamborilArt.',
+    );
+    window.open(
+      `https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`,
+      '_blank',
+    );
   };
 
   return (
@@ -60,7 +61,6 @@ export const CategoriesMegaMenu = ({ isOpen, onClose }: CategoriesMegaMenuProps)
       aria-hidden={!isOpen}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Top Header of the Tray */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-border/60 gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -83,9 +83,8 @@ export const CategoriesMegaMenu = ({ isOpen, onClose }: CategoriesMegaMenuProps)
           </Link>
         </div>
 
-        {/* 4 Thematic Columns */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {CATEGORY_GROUPS.map((group, groupIndex) => (
+          {categoryGroups.map((group, groupIndex) => (
             <div key={groupIndex} className="space-y-3">
               <div className="pb-2 border-b border-border/40">
                 <h4 className="text-sm font-serif font-bold text-foreground tracking-wide flex items-center justify-between">
@@ -100,24 +99,39 @@ export const CategoriesMegaMenu = ({ isOpen, onClose }: CategoriesMegaMenuProps)
                 {group.categories.map((cat) => {
                   const Icon = cat.icon;
                   return (
-                    <Link
-                      key={cat.slug}
-                      to={`/catalogo?categoria=${cat.slug}`}
-                      onClick={onClose}
-                      className="group flex items-start gap-3 p-2.5 rounded-xl border border-transparent hover:border-tamboril-gold/30 hover:bg-tamboril-gold/10 transition-all duration-200"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-secondary/80 border border-border group-hover:border-tamboril-gold/40 group-hover:bg-tamboril-gold/20 flex items-center justify-center shrink-0 mt-0.5 transition-colors">
-                        <Icon className="h-4 w-4 text-tamboril-gold group-hover:scale-110 transition-transform" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium text-foreground group-hover:text-tamboril-gold transition-colors leading-snug">
-                          {cat.name}
+                    <div key={cat.slug} className="space-y-1">
+                      <Link
+                        to={`/catalogo?categoria=${cat.slug}`}
+                        onClick={onClose}
+                        className="group flex items-start gap-3 p-2.5 rounded-xl border border-transparent hover:border-tamboril-gold/30 hover:bg-tamboril-gold/10 transition-all duration-200"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-secondary/80 border border-border group-hover:border-tamboril-gold/40 group-hover:bg-tamboril-gold/20 flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                          <Icon className="h-4 w-4 text-tamboril-gold group-hover:scale-110 transition-transform" />
                         </div>
-                        <div className="text-[10px] text-muted-foreground line-clamp-1 mt-0.5 font-light">
-                          {cat.sub}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-medium text-foreground group-hover:text-tamboril-gold transition-colors leading-snug">
+                            {cat.name}
+                          </div>
+                          <div className="text-[10px] text-muted-foreground line-clamp-1 mt-0.5 font-light">
+                            {cat.sub}
+                          </div>
                         </div>
-                      </div>
-                    </Link>
+                      </Link>
+                      {cat.subcategories && cat.subcategories.length > 0 && (
+                        <div className="pl-11 flex flex-wrap gap-1.5 pb-1">
+                          {cat.subcategories.map((sub) => (
+                            <Link
+                              key={sub.slug}
+                              to={`/catalogo?categoria=${cat.slug}&subcategoria=${sub.slug}`}
+                              onClick={onClose}
+                              className="text-[10px] text-muted-foreground hover:text-tamboril-gold underline-offset-2 hover:underline"
+                            >
+                              {sub.name}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -125,7 +139,6 @@ export const CategoriesMegaMenu = ({ isOpen, onClose }: CategoriesMegaMenuProps)
           ))}
         </div>
 
-        {/* Bottom Concierge & Custom Order Bar */}
         <div className="mt-8 pt-5 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4 bg-card border border-border/80 rounded-xl px-5 py-3.5">
           <div className="text-xs text-muted-foreground text-center sm:text-left">
             <span className="font-semibold text-foreground">Sob Medida & Consultoria:</span>{' '}

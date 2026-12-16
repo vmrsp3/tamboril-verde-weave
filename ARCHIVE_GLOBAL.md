@@ -96,3 +96,62 @@
 5. **Fase 5: QA Técnico, Build e Homologação Local**: `npx tsc --noEmit` (0 erros), `npm run lint` (0 erros) e `npm run build` concluído com sucesso.
 
 ---
+
+
+### ID: PLANO-005 — Arquivamento do PLANO-004, Commits Semânticos e Publicação no GitHub
+- **Status do Plano**: Integralmente Concluído e Homologado pelo Operador (OK).
+- **Data de Início**: 2026-12-14
+- **Data de Homologação Final**: 2026-12-14
+- **Documento do Plano**: [plano-005-commits-publish-github.md](file:///home/vinicius/.gemini/antigravity/brain/578de2a4-9367-474c-a2bf-3b8bd2d00571/plano-005-commits-publish-github.md)
+- **Objetivo Macro**: Arquivar o `PLANO-004`, auditar QA/segurança local (`tsc`, `eslint`, `vite build`, `.env`) e publicar todas as 54 alterações pendentes em 6 commits semânticos na branch `main` do repositório `https://github.com/vmrsp3/tamboril-verde-weave.git`.
+
+#### Resumo das Fases Executadas:
+1. **Fase 1: Cascateamento de Contexto**: Arquivamento do `PLANO-004` em `ARCHIVE_GLOBAL.md` e atualização de `ARCHIVE_STATES.md` e `CURRENT_STATES.md`.
+2. **Fase 2: Commits Semânticos em `main`**: Criação dos 6 commits (`942c9eb`, `1786379`, `669eabf`, `66c8d06`, `340060f`, `7e6738b`) agrupados por configuração, domínio/serviços, carrinho, storefront, páginas/rotas e governança.
+3. **Fase 3: Publicação em `origin/main`**: `git push origin main` concluído com sucesso (`64b8528..7e6738b`), árvore de trabalho limpa e sincronizada.
+
+---
+
+### ID: PLANO-006 — Publicação da Loja TamborilArt no Cloudflare Pages (`tamborilart.pages.dev`)
+- **Status do Plano**: Integralmente Concluído e Homologado pelo Operador (OK).
+- **Data de Início**: 2026-12-14
+- **Data de Homologação Final**: 2026-12-14
+- **Documento do Plano**: [plano-006-deploy-cloudflare-pages.md](file:///home/vinicius/.gemini/antigravity/brain/578de2a4-9367-474c-a2bf-3b8bd2d00571/plano-006-deploy-cloudflare-pages.md)
+- **Objetivo Macro**: Criar e publicar a loja virtual TamborilArt no Cloudflare Pages (`tamborilart.pages.dev`) conectada ao repositório `vmrsp3/tamboril-verde-weave` (`main`), garantindo build reproduzível com `npm ci && npm run build`.
+
+#### Resumo das Fases Executadas:
+1. **Fase 1: Governança & Cascateamento**: Arquivamento do `PLANO-005` e atualização de `CURRENT_STATES.md`, `ARCHIVE_STATES.md` e governança MCP (`cloudflare_cloudflare`).
+2. **Fase 2: Criação e Deploy no Cloudflare Pages**: Criação do projeto `tamborilart` conectado a `vmrsp3/tamboril-verde-weave` (`main`) e execução do primeiro deploy de produção (`6b5dfeb7-460a-4d3d-ad02-58367fde3b5b`), contornando o conflito entre `bun.lockb` e `package-lock.json` via `SKIP_DEPENDENCY_INSTALL=true` e `build_command: "npm ci && npm run build"`.
+3. **Fase 3: Validação de Produção**: Verificação HTTP 200 da URL publicada (`https://tamborilart.pages.dev`) em `/` e `/catalogo` e registro oficial em `CURRENT_STATES.md`.
+
+---
+
+
+### ID: PLANO-008 — Rollback ao Estado Anterior da Loja TamborilArt (`7e6738b`) e Validação Local
+- **Status do Plano**: Integralmente Concluído e Homologado pelo Operador (OK).
+- **Data de Início**: 2026-12-15
+- **Data de Homologação Final**: 2026-12-15
+- **Documento do Plano**: [plano-008-rollback-estado-anterior.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-008-rollback-estado-anterior.md)
+- **Objetivo Macro**: Reverter as alterações não commitadas do `PLANO-007` com backup reversível em `git stash`, restaurar integralmente a loja comercial anterior (`7e6738b`), reconciliar os arquivos de estado preservando `PLANO-005`/`PLANO-006` e o mockup de referência [1.html](file:///home/vinicius/Área%20de%20trabalho/1.html), e validar o build local.
+
+#### Resumo das Fases Executadas:
+1. **Fase 1: Backup e Restauração**: Criação do backup `stash@{0}: On main: backup-plano-007-antes-rollback` e retorno limpo do código e das 6 skills ao commit `7e6738b`.
+2. **Fase 2: Reconciliação dos Estados**: Atualização de `ARCHIVE_GLOBAL.md`, `ARCHIVE_STATES.md` e `CURRENT_STATES.md`.
+3. **Fase 3: QA Local**: `npm run lint` (0 erros), `npx tsc --noEmit` (0 erros) e `npm run build` concluído com sucesso (`7.92s`).
+
+---
+
+### ID: PLANO-009 — Substituição do Favicon da Guia do Navegador e do Ícone de Folha pelo Emblema Oficial da TamborilArt
+- **Status do Plano**: Integralmente Concluído e Homologado pelo Operador (OK).
+- **Data de Início**: 2026-12-15
+- **Data de Homologação Final**: 2026-12-15
+- **Documento do Plano**: [plano-009-icone-oficial-tamborilart.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-009-icone-oficial-tamborilart.md)
+- **Objetivo Macro**: Remover o favicon herdado de outro projeto e o ícone genérico de folha (`<Leaf />`), substituindo-os pelo emblema oficial da árvore dourada da TamborilArt (sem texto) na guia do navegador e no logo de Header/Footer.
+
+#### Resumo das Fases Executadas e Homologadas:
+1. **Fase 1: Cascateamento de Contexto**: Arquivamento do `PLANO-008` em `ARCHIVE_GLOBAL.md` e atualização dos estados para `PLANO-009`.
+2. **Fase 2: Geração Determinística dos Ativos**: Recorte seguro do emblema dourado (`src/assets/logo.jpg`, `y<=739` sem vazamento de texto) gerando `public/favicon.ico`, `public/favicon-32x32.png`, `public/favicon-192x192.png`, `public/apple-touch-icon.png`, `public/og-logo.jpg` e `src/assets/tamboril-icon.png` (`512x512`).
+3. **Fase 3: Atualização da Marca no HTML e Componentes**: Substituição dos favicons/OG tags em `index.html` e substituição do `<Leaf />` em `src/components/Header.tsx` e `src/components/Footer.tsx` pelo medalhão circular com `tamborilIcon`.
+4. **Fase 4: Validação Técnica e Visual**: Conferência visual das imagens geradas, `npm run lint` (0 erros), `npx tsc --noEmit` (0 erros) e `npm run build` concluído com sucesso (`6.17s`).
+
+---
