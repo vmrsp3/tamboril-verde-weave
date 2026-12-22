@@ -4,6 +4,38 @@ import { Play, Film, Image as ImageIcon } from 'lucide-react';
 import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { EncriptaMediaVideo, EncriptaProductMedia } from '@/types/encripta';
 
+const TRUSTED_EMBED_HOSTS = new Set([
+  'www.youtube.com',
+  'youtube.com',
+  'www.youtube-nocookie.com',
+  'player.vimeo.com',
+]);
+
+function isSafeMediaUrl(raw?: string | null): boolean {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function getSafeVideoEmbedUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== 'https:') return null;
+    if (!TRUSTED_EMBED_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 interface HlsVideoPlayerProps {
   url: string;
   poster?: string | null;
@@ -76,7 +108,7 @@ export const ProductMediaGallery = ({
     const seenUrls = new Set<string>();
 
     const addImage = (url: string, id: string) => {
-      if (!url || seenUrls.has(url)) return;
+      if (!url || !isSafeMediaUrl(url) || seenUrls.has(url)) return;
       seenUrls.add(url);
       list.push({ id, kind: 'image', url, thumbUrl: url });
     };
@@ -103,11 +135,17 @@ export const ProductMediaGallery = ({
 
     const sortedVideos = [...(media?.videos || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     sortedVideos.forEach((vid, idx) => {
+      if (!isSafeMediaUrl(vid.url)) return;
+      const safeThumb = isSafeMediaUrl(vid.thumbnail_url)
+        ? vid.thumbnail_url!
+        : isSafeMediaUrl(featuredImage)
+          ? featuredImage
+          : '';
       list.push({
         id: vid.id || `vid-${idx}`,
         kind: 'video',
         url: vid.url,
-        thumbUrl: vid.thumbnail_url || featuredImage,
+        thumbUrl: safeThumb,
         video: vid,
       });
     });
@@ -158,14 +196,19 @@ export const ProductMediaGallery = ({
       return <HlsVideoPlayer url={vid.url} poster={vid.thumbnail_url || featuredImage || undefined} title={vid.title} />;
     }
 
-    // youtube / vimeo: lazy-load thumbnail_url antes do clique
+    // youtube / vimeo: lazy-load thumbnail_url antes do clique e whitelist estrita HTTPS
     if (playingEmbedId === activeItem.id) {
-      const embedSrc = vid.embed_url || vid.url;
+      const safeEmbedSrc = getSafeVideoEmbedUrl(vid.embed_url || vid.url);
+      if (!safeEmbedSrc) {
+        return <ProductImageFallback name={vid.title || productName} className="w-full h-full" />;
+      }
       return (
         <iframe
-          src={embedSrc}
+          src={safeEmbedSrc}
           title={vid.title || `${productName} (${vid.provider})`}
           className="w-full h-full border-0 bg-black"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         />

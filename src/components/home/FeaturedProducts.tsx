@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { getFeaturedProducts } from '@/services/productService';
@@ -54,6 +54,31 @@ export const FeaturedProducts = () => {
                 <div className="h-8 bg-muted rounded w-full" />
               </div>
             ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="border border-dashed border-tamboril-gold/30 bg-card/60 rounded-2xl p-12 text-center space-y-4">
+            <h3 className="text-2xl font-serif font-medium text-foreground">
+              Acervo em atualização
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-xl mx-auto font-light leading-relaxed">
+              No momento não há peças publicadas nesta vitrine. Nossa curadoria está preparando novos exemplares — fale com o concierge para consultar disponibilidade imediata ou encomendas sob medida.
+            </p>
+            <Button
+              variant="outline"
+              className="border-tamboril-gold/60 text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-obsidian font-semibold text-xs"
+              onClick={() => {
+                const text = encodeURIComponent(
+                  'Olá! Gostaria de consultar a disponibilidade de peças no acervo da TamborilArt.',
+                );
+                window.open(
+                  `https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`,
+                  '_blank',
+                );
+              }}
+            >
+              <MessageCircle className="h-4 w-4 mr-2" />
+              Consultar Concierge no WhatsApp
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">

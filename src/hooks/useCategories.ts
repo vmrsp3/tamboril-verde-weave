@@ -36,8 +36,11 @@ export function useCategories() {
   const source = query.data?.source || 'local';
 
   const categoryGroups: DynamicCategoryGroup[] = useMemo(() => {
-    if (source === 'local' || categories.length === 0) {
+    if (source === 'local') {
       return CATEGORY_GROUPS;
+    }
+    if (categories.length === 0) {
+      return [];
     }
 
     // Se todas as categorias dinâmicas coincidirem com grupos fixos conhecidos, usa agrupamento elegante

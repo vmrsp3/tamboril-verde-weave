@@ -48,7 +48,11 @@ export async function handleGetProducts(request: Request, env: PagesEnv): Promis
   });
 
   const stats = await getCatalogStats(env.DB);
-  const isEncriptaSource = stats.activeProducts > 0 || pullReady || Boolean(settings.ENCRIPTA_SITE_ID);
+  const isEncriptaSource =
+    stats.activeProducts > 0 ||
+    pullReady ||
+    Boolean(settings.ENCRIPTA_SITE_ID) ||
+    Boolean(settings.ENCRIPTA_WEBHOOK_SIGNING_SECRET);
 
   const responseBody: CatalogProductsResponse = {
     source: isEncriptaSource ? 'encripta' : 'local',

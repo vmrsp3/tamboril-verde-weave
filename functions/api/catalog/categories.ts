@@ -15,7 +15,12 @@ export async function handleGetCategories(request: Request, env: PagesEnv): Prom
 
   const categories = await listCategories(env.DB);
   const stats = await getCatalogStats(env.DB);
-  const useEncriptaSource = categories.length > 0 || stats.activeProducts > 0 || pullReady;
+  const useEncriptaSource =
+    categories.length > 0 ||
+    stats.activeProducts > 0 ||
+    pullReady ||
+    Boolean(settings.ENCRIPTA_SITE_ID) ||
+    Boolean(settings.ENCRIPTA_WEBHOOK_SIGNING_SECRET);
 
   return jsonResponse(
     {

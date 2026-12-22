@@ -55,7 +55,27 @@ interface CatalogCategoryRow {
   product_count: number;
   image_url: string | null;
   description: string | null;
+  is_active: number;
+  deleted_at: string | null;
   updated_at: string;
+}
+
+export function isProductHiddenOrDeleted(product: EncriptaCanonicalProduct): boolean {
+  if (product.deleted_at) return true;
+  if (product.visible === false) return true;
+  if (product.is_visible === false) return true;
+  if (product.published === false) return true;
+  if (product.is_active === false) return true;
+  const status = (product.status || 'active').trim().toLowerCase();
+  return status !== 'active';
+}
+
+export function isCategoryHiddenOrDeleted(cat: EncriptaCategoryItem | EncriptaCategoryRef): boolean {
+  if (cat.deleted_at) return true;
+  if (cat.is_active === false) return true;
+  if (cat.visible === false) return true;
+  if (cat.status && cat.status.trim().toLowerCase() !== 'active') return true;
+  return false;
 }
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -130,17 +150,19 @@ async function ensureCategoryRef(
   parentId: string | null,
   nowIso: string,
 ): Promise<void> {
-  if (!ref || !ref.id || !ref.slug) return;
+  if (!ref || !ref.id || !ref.slug || isCategoryHiddenOrDeleted(ref)) return;
   await db
     .prepare(
-      `INSERT INTO catalog_categories (encripta_category_id, parent_id, name, slug, product_count, image_url, description, updated_at)
-       VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, ?7)
+      `INSERT INTO catalog_categories (encripta_category_id, parent_id, name, slug, product_count, image_url, description, is_active, deleted_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, 1, NULL, ?7)
        ON CONFLICT(encripta_category_id) DO UPDATE SET
          parent_id = COALESCE(excluded.parent_id, catalog_categories.parent_id),
          name = excluded.name,
          slug = excluded.slug,
          image_url = COALESCE(excluded.image_url, catalog_categories.image_url),
          description = COALESCE(excluded.description, catalog_categories.description),
+         is_active = 1,
+         deleted_at = NULL,
          updated_at = excluded.updated_at`,
     )
     .bind(ref.id, parentId, ref.name, ref.slug, ref.image_url ?? null, ref.description ?? null, nowIso)
@@ -161,6 +183,11 @@ export async function upsertCanonicalProduct(
   if (existing && !isPayloadNewerOrEqual(incomingUpdatedAt, existing.source_updated_at)) {
     return { applied: false, reason: 'stale_event' };
   }
+
+  const hidden = isProductHiddenOrDeleted(product);
+  const rawStatus = (product.status || 'active').trim().toLowerCase();
+  const effectiveStatus = hidden ? (rawStatus !== 'active' ? rawStatus : 'hidden') : 'active';
+  const effectiveDeletedAt = hidden ? product.deleted_at || incomingUpdatedAt : null;
 
   const normalizedMedia: EncriptaProductMedia = product.media || DEFAULT_MEDIA;
   const normalizedDims: EncriptaDimensions = {
@@ -188,7 +215,7 @@ export async function upsertCanonicalProduct(
         ?16, ?17, ?18, ?19, ?20,
         ?21, ?22, ?23, ?24,
         ?25, ?26, ?27, ?28, ?29,
-        ?30, NULL, ?31
+        ?30, ?31, ?32
       )
       ON CONFLICT(encripta_product_id) DO UPDATE SET
         slug = excluded.slug,
@@ -220,7 +247,7 @@ export async function upsertCanonicalProduct(
         options_json = excluded.options_json,
         variants_json = excluded.variants_json,
         source_updated_at = excluded.source_updated_at,
-        deleted_at = NULL,
+        deleted_at = excluded.deleted_at,
         last_synced_at = excluded.last_synced_at`,
     )
     .bind(
@@ -232,7 +259,7 @@ export async function upsertCanonicalProduct(
       product.name,
       product.description ?? null,
       product.brand ?? null,
-      product.status || 'active',
+      effectiveStatus,
       product.featured ? 1 : 0,
       Number.isFinite(product.display_order) ? product.display_order : 0,
       JSON.stringify(Array.isArray(product.search_keywords) ? product.search_keywords : []),
@@ -254,13 +281,16 @@ export async function upsertCanonicalProduct(
       JSON.stringify(Array.isArray(product.options) ? product.options : []),
       JSON.stringify(Array.isArray(product.variants) ? product.variants : []),
       incomingUpdatedAt,
+      effectiveDeletedAt,
       nowIso,
     )
     .run();
 
-  await ensureCategoryRef(db, product.category, null, nowIso);
-  if (product.subcategory) {
-    await ensureCategoryRef(db, product.subcategory, product.category?.id ?? null, nowIso);
+  if (!hidden) {
+    await ensureCategoryRef(db, product.category, null, nowIso);
+    if (product.subcategory) {
+      await ensureCategoryRef(db, product.subcategory, product.category?.id ?? null, nowIso);
+    }
   }
 
   return { applied: true };
@@ -289,15 +319,93 @@ export async function softDeleteProduct(
   productId: string,
   deletedAt = new Date().toISOString(),
 ): Promise<boolean> {
+  const existing = await db
+    .prepare('SELECT source_updated_at FROM catalog_products WHERE encripta_product_id = ?1')
+    .bind(productId)
+    .first<{ source_updated_at: string }>();
+
+  if (!existing) return false;
+  if (!isPayloadNewerOrEqual(deletedAt, existing.source_updated_at)) {
+    return false;
+  }
+
   const res = await db
     .prepare(
       `UPDATE catalog_products
-       SET deleted_at = ?2, status = 'archived', last_synced_at = ?2
+       SET deleted_at = ?2, status = 'archived', source_updated_at = ?2, last_synced_at = ?2
        WHERE encripta_product_id = ?1`,
     )
     .bind(productId, deletedAt)
     .run();
   return (res.meta?.changes ?? 0) > 0;
+}
+
+export async function softDeleteProductByIdentifier(
+  db: D1Database,
+  idOrSlug: string,
+  deletedAt = new Date().toISOString(),
+): Promise<boolean> {
+  const existing = await db
+    .prepare(
+      `SELECT encripta_product_id FROM catalog_products
+       WHERE deleted_at IS NULL AND (encripta_product_id = ?1 OR slug = ?1 OR sku = ?1)
+       LIMIT 1`,
+    )
+    .bind(idOrSlug)
+    .first<{ encripta_product_id: string }>();
+
+  if (!existing) return false;
+
+  const res = await db
+    .prepare(
+      `UPDATE catalog_products
+       SET deleted_at = ?2,
+           status = 'archived',
+           source_updated_at = CASE WHEN source_updated_at < ?2 THEN ?2 ELSE source_updated_at END,
+           last_synced_at = ?2
+       WHERE encripta_product_id = ?1`,
+    )
+    .bind(existing.encripta_product_id, deletedAt)
+    .run();
+  return (res.meta?.changes ?? 0) > 0;
+}
+
+export async function reconcileMissingProducts(
+  db: D1Database,
+  keepProductIds: Iterable<string>,
+  nowIso = new Date().toISOString(),
+): Promise<number> {
+  const keepSet = new Set(keepProductIds);
+  const rowsRes = await db
+    .prepare("SELECT encripta_product_id FROM catalog_products WHERE deleted_at IS NULL OR status = 'active'")
+    .all<{ encripta_product_id: string }>();
+
+  const toArchive = (rowsRes.results || [])
+    .map((r) => r.encripta_product_id)
+    .filter((id) => !keepSet.has(id));
+
+  if (toArchive.length === 0) return 0;
+
+  let archived = 0;
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < toArchive.length; i += CHUNK_SIZE) {
+    const chunk = toArchive.slice(i, i + CHUNK_SIZE);
+    const placeholders = chunk.map((_, idx) => `?${idx + 2}`).join(', ');
+    const res = await db
+      .prepare(
+        `UPDATE catalog_products
+         SET deleted_at = COALESCE(deleted_at, ?1),
+             status = 'archived',
+             source_updated_at = CASE WHEN source_updated_at < ?1 THEN ?1 ELSE source_updated_at END,
+             last_synced_at = ?1
+         WHERE encripta_product_id IN (${placeholders})`,
+      )
+      .bind(nowIso, ...chunk)
+      .run();
+    archived += Number(res.meta?.changes ?? 0);
+  }
+
+  return archived;
 }
 
 export interface CatalogQueryParams {
@@ -444,25 +552,40 @@ export async function upsertCategories(
   db: D1Database,
   categories: EncriptaCategoryItem[],
   nowIso = new Date().toISOString(),
-): Promise<void> {
-  const flatten = (list: EncriptaCategoryItem[], parentId: string | null = null): EncriptaCategoryItem[] => {
-    const out: EncriptaCategoryItem[] = [];
+): Promise<string[]> {
+  interface FlatCategoryEntry {
+    cat: EncriptaCategoryItem;
+    hidden: boolean;
+  }
+
+  const flatten = (
+    list: EncriptaCategoryItem[],
+    parentId: string | null = null,
+    parentHidden = false,
+  ): FlatCategoryEntry[] => {
+    const out: FlatCategoryEntry[] = [];
     for (const c of list) {
-      out.push({ ...c, parent_id: c.parent_id ?? parentId });
+      const hidden = parentHidden || isCategoryHiddenOrDeleted(c);
+      out.push({ cat: { ...c, parent_id: c.parent_id ?? parentId }, hidden });
       if (Array.isArray(c.subcategories) && c.subcategories.length > 0) {
-        out.push(...flatten(c.subcategories, c.id));
+        out.push(...flatten(c.subcategories, c.id, hidden));
       }
     }
     return out;
   };
 
   const flat = flatten(categories);
-  for (const cat of flat) {
+  const activeIds: string[] = [];
+
+  for (const { cat, hidden } of flat) {
     if (!cat.id || !cat.slug) continue;
+    const isActive = hidden ? 0 : 1;
+    const deletedAt = hidden ? cat.deleted_at || nowIso : null;
+
     await db
       .prepare(
-        `INSERT INTO catalog_categories (encripta_category_id, parent_id, name, slug, product_count, image_url, description, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        `INSERT INTO catalog_categories (encripta_category_id, parent_id, name, slug, product_count, image_url, description, is_active, deleted_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
          ON CONFLICT(encripta_category_id) DO UPDATE SET
            parent_id = excluded.parent_id,
            name = excluded.name,
@@ -470,6 +593,8 @@ export async function upsertCategories(
            product_count = excluded.product_count,
            image_url = COALESCE(excluded.image_url, catalog_categories.image_url),
            description = COALESCE(excluded.description, catalog_categories.description),
+           is_active = excluded.is_active,
+           deleted_at = excluded.deleted_at,
            updated_at = excluded.updated_at`,
       )
       .bind(
@@ -480,10 +605,93 @@ export async function upsertCategories(
         Number(cat.product_count ?? 0),
         cat.image_url ?? null,
         cat.description ?? null,
+        isActive,
+        deletedAt,
         cat.updated_at || nowIso,
       )
       .run();
+
+    if (!hidden) {
+      activeIds.push(cat.id);
+    }
   }
+
+  return activeIds;
+}
+
+export async function softDeleteCategory(
+  db: D1Database,
+  target: { id?: string; slug?: string },
+  deletedAt = new Date().toISOString(),
+): Promise<number> {
+  const matchedIds = new Set<string>();
+  if (target.id) {
+    const byId = await db
+      .prepare('SELECT encripta_category_id FROM catalog_categories WHERE encripta_category_id = ?1')
+      .bind(target.id)
+      .all<{ encripta_category_id: string }>();
+    for (const r of byId.results || []) matchedIds.add(r.encripta_category_id);
+  }
+  if (target.slug) {
+    const bySlug = await db
+      .prepare('SELECT encripta_category_id FROM catalog_categories WHERE slug = ?1')
+      .bind(target.slug)
+      .all<{ encripta_category_id: string }>();
+    for (const r of bySlug.results || []) matchedIds.add(r.encripta_category_id);
+  }
+
+  if (matchedIds.size === 0) return 0;
+
+  let affected = 0;
+  for (const catId of matchedIds) {
+    const res = await db
+      .prepare(
+        `UPDATE catalog_categories
+         SET is_active = 0, deleted_at = ?2, updated_at = ?2
+         WHERE encripta_category_id = ?1 OR parent_id = ?1`,
+      )
+      .bind(catId, deletedAt)
+      .run();
+    affected += Number(res.meta?.changes ?? 0);
+  }
+  return affected;
+}
+
+export async function reconcileMissingCategories(
+  db: D1Database,
+  keepCategoryIds: Iterable<string>,
+  nowIso = new Date().toISOString(),
+): Promise<number> {
+  const keepSet = new Set(keepCategoryIds);
+  const rowsRes = await db
+    .prepare('SELECT encripta_category_id FROM catalog_categories WHERE deleted_at IS NULL OR is_active = 1')
+    .all<{ encripta_category_id: string }>();
+
+  const toDeactivate = (rowsRes.results || [])
+    .map((r) => r.encripta_category_id)
+    .filter((id) => !keepSet.has(id));
+
+  if (toDeactivate.length === 0) return 0;
+
+  let deactivated = 0;
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < toDeactivate.length; i += CHUNK_SIZE) {
+    const chunk = toDeactivate.slice(i, i + CHUNK_SIZE);
+    const placeholders = chunk.map((_, idx) => `?${idx + 2}`).join(', ');
+    const res = await db
+      .prepare(
+        `UPDATE catalog_categories
+         SET is_active = 0,
+             deleted_at = COALESCE(deleted_at, ?1),
+             updated_at = ?1
+         WHERE encripta_category_id IN (${placeholders})`,
+      )
+      .bind(nowIso, ...chunk)
+      .run();
+    deactivated += Number(res.meta?.changes ?? 0);
+  }
+
+  return deactivated;
 }
 
 export function extractFirstProductImage(mediaJson: string | null, variantsJson: string | null): string | null {
@@ -514,52 +722,58 @@ export function extractFirstProductImage(mediaJson: string | null, variantsJson:
 export async function listCategories(db: D1Database): Promise<EncriptaCategoryItem[]> {
   const res = await db
     .prepare(
-      `SELECT encripta_category_id, parent_id, name, slug, product_count, image_url, description, updated_at
+      `SELECT encripta_category_id, parent_id, name, slug, product_count, image_url, description, is_active, deleted_at, updated_at
        FROM catalog_categories
+       WHERE deleted_at IS NULL AND is_active = 1
        ORDER BY name COLLATE NOCASE ASC`,
     )
     .all<CatalogCategoryRow>();
 
   const rows = res.results || [];
 
-  // Derivar product_count real e capa representativa dos produtos ativos quando Encripta omitir image_url/count
+  // Contagem estrita e capa representativa a partir apenas de produtos ativos no D1
   const prodRes = await db
     .prepare(
-      `SELECT category_id, subcategory_id, media_json, variants_json
+      `SELECT encripta_product_id, category_id, subcategory_id, media_json, variants_json
        FROM catalog_products
        WHERE deleted_at IS NULL AND status = 'active'
        ORDER BY featured DESC, display_order ASC, source_updated_at DESC`,
     )
     .all<{
+      encripta_product_id: string;
       category_id: string | null;
       subcategory_id: string | null;
       media_json: string;
       variants_json: string;
     }>();
 
-  const countByCatId = new Map<string, number>();
+  const productIdsByCatId = new Map<string, Set<string>>();
   const derivedImageByCatId = new Map<string, string>();
+
+  const addProductToCat = (catId: string, prodId: string, imgUrl: string | null) => {
+    let set = productIdsByCatId.get(catId);
+    if (!set) {
+      set = new Set<string>();
+      productIdsByCatId.set(catId, set);
+    }
+    set.add(prodId);
+    if (imgUrl && !derivedImageByCatId.has(catId)) {
+      derivedImageByCatId.set(catId, imgUrl);
+    }
+  };
 
   for (const p of prodRes.results || []) {
     const imgUrl = extractFirstProductImage(p.media_json, p.variants_json);
     if (p.category_id) {
-      countByCatId.set(p.category_id, (countByCatId.get(p.category_id) ?? 0) + 1);
-      if (imgUrl && !derivedImageByCatId.has(p.category_id)) {
-        derivedImageByCatId.set(p.category_id, imgUrl);
-      }
+      addProductToCat(p.category_id, p.encripta_product_id, imgUrl);
     }
     if (p.subcategory_id && p.subcategory_id !== p.category_id) {
-      countByCatId.set(p.subcategory_id, (countByCatId.get(p.subcategory_id) ?? 0) + 1);
-      if (imgUrl && !derivedImageByCatId.has(p.subcategory_id)) {
-        derivedImageByCatId.set(p.subcategory_id, imgUrl);
-      }
+      addProductToCat(p.subcategory_id, p.encripta_product_id, imgUrl);
     }
   }
 
   const byId = new Map<string, EncriptaCategoryItem>();
-
   for (const r of rows) {
-    const derivedCount = countByCatId.get(r.encripta_category_id) ?? 0;
     byId.set(r.encripta_category_id, {
       id: r.encripta_category_id,
       parent_id: r.parent_id,
@@ -567,7 +781,9 @@ export async function listCategories(db: D1Database): Promise<EncriptaCategoryIt
       slug: r.slug,
       image_url: r.image_url || derivedImageByCatId.get(r.encripta_category_id) || null,
       description: r.description ?? null,
-      product_count: r.product_count > 0 ? r.product_count : derivedCount,
+      product_count: productIdsByCatId.get(r.encripta_category_id)?.size ?? 0,
+      is_active: true,
+      deleted_at: null,
       updated_at: r.updated_at,
       subcategories: [],
     });
@@ -575,24 +791,46 @@ export async function listCategories(db: D1Database): Promise<EncriptaCategoryIt
 
   const roots: EncriptaCategoryItem[] = [];
   for (const item of byId.values()) {
-    if (item.parent_id && byId.has(item.parent_id)) {
-      byId.get(item.parent_id)!.subcategories!.push(item);
+    if (item.parent_id) {
+      // Se a categoria pai não estiver ativa/visível em byId, não promove subcategoria órfã para raiz
+      const parent = byId.get(item.parent_id);
+      if (parent) {
+        parent.subcategories!.push(item);
+      }
     } else {
       roots.push(item);
     }
   }
 
-  // Fallback: se categoria pai não tiver capa própria mas alguma subcategoria tiver foto real, herdar
+  const visibleRoots: EncriptaCategoryItem[] = [];
   for (const root of roots) {
-    if (!root.image_url && root.subcategories && root.subcategories.length > 0) {
-      const subWithImage = root.subcategories.find((s) => Boolean(s.image_url));
+    const activeSubs = (root.subcategories || []).filter((sub) => (sub.product_count ?? 0) > 0);
+    root.subcategories = activeSubs;
+
+    const unionIds = new Set<string>(productIdsByCatId.get(root.id) || []);
+    for (const sub of activeSubs) {
+      const subSet = productIdsByCatId.get(sub.id);
+      if (subSet) {
+        for (const pid of subSet) unionIds.add(pid);
+      }
+    }
+    root.product_count = unionIds.size;
+
+    // Fallback: se categoria pai não tiver capa própria mas alguma subcategoria ativa tiver foto real, herdar
+    if (!root.image_url && activeSubs.length > 0) {
+      const subWithImage = activeSubs.find((s) => Boolean(s.image_url));
       if (subWithImage?.image_url) {
         root.image_url = subWithImage.image_url;
       }
     }
+
+    // Oculta automaticamente categorias órfãs sem nenhum produto ativo
+    if (root.product_count > 0) {
+      visibleRoots.push(root);
+    }
   }
 
-  return roots;
+  return visibleRoots;
 }
 
 export async function getCacheMeta(db: D1Database, id = 'catalog'): Promise<CatalogCacheMeta | null> {
@@ -629,6 +867,12 @@ export async function setCacheMeta(
 }
 
 export async function clearCacheMeta(db: D1Database): Promise<void> {
+  await db.prepare('DELETE FROM catalog_cache_meta').run();
+}
+
+export async function purgeLocalCatalogCache(db: D1Database): Promise<void> {
+  await db.prepare('DELETE FROM catalog_products').run();
+  await db.prepare('DELETE FROM catalog_categories').run();
   await db.prepare('DELETE FROM catalog_cache_meta').run();
 }
 
@@ -687,22 +931,36 @@ export async function listRecentWebhooks(db: D1Database, limit = 50): Promise<We
 
 export async function getCatalogStats(db: D1Database): Promise<{
   activeProducts: number;
+  archivedProducts: number;
   categoriesCount: number;
+  hiddenCategoriesCount: number;
   cacheMeta: CatalogCacheMeta | null;
   recentWebhooks: WebhookInboxLogEntry[];
 }> {
   const prodCountRow = await db
     .prepare("SELECT COUNT(*) AS cnt FROM catalog_products WHERE deleted_at IS NULL AND status = 'active'")
     .first<{ cnt: number }>();
-  const catCountRow = await db
+  const archivedCountRow = await db
+    .prepare("SELECT COUNT(*) AS cnt FROM catalog_products WHERE deleted_at IS NOT NULL OR status != 'active'")
+    .first<{ cnt: number }>();
+  const totalCatCountRow = await db
     .prepare('SELECT COUNT(*) AS cnt FROM catalog_categories')
     .first<{ cnt: number }>();
+
+  const visibleCats = await listCategories(db);
+  const countNested = (items: EncriptaCategoryItem[]): number =>
+    items.reduce((acc, item) => acc + 1 + countNested(item.subcategories || []), 0);
+  const visibleCategoriesCount = countNested(visibleCats);
+  const totalDbCategories = Number(totalCatCountRow?.cnt ?? 0);
+
   const cacheMeta = await getCacheMeta(db, 'catalog');
   const recentWebhooks = await listRecentWebhooks(db, 50);
 
   return {
     activeProducts: Number(prodCountRow?.cnt ?? 0),
-    categoriesCount: Number(catCountRow?.cnt ?? 0),
+    archivedProducts: Number(archivedCountRow?.cnt ?? 0),
+    categoriesCount: visibleCategoriesCount,
+    hiddenCategoriesCount: Math.max(0, totalDbCategories - visibleCategoriesCount),
     cacheMeta,
     recentWebhooks,
   };

@@ -1,10 +1,44 @@
 import { Order, CreateOrderDTO } from '@/types/order';
 import { CheckoutOrderResponse } from '@/types/encripta';
 
-const LOCAL_STORAGE_ORDERS_KEY = 'tamboril_art_orders_v1';
+const LEGACY_LOCAL_STORAGE_KEY = 'tamboril_art_orders_v1';
+const SESSION_ORDER_SUMMARY_KEY = 'tamboril_last_order_summary';
+
+function purgeLegacyPiiStorage(): void {
+  try {
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
+  } catch {
+    // Ignora ambientes sem acesso a localStorage
+  }
+}
+
+function buildSanitizedOrderSummary(order: Order): Order {
+  const firstName = (order.customer.fullName || '').trim().split(/\s+/)[0] || '';
+  return {
+    ...order,
+    customer: {
+      fullName: firstName,
+      document: '',
+      email: '',
+      phone: '',
+      address: {
+        zipCode: '',
+        street: '',
+        number: '',
+        complement: undefined,
+        neighborhood: '',
+        city: '',
+        state: '',
+      },
+      notes: undefined,
+    },
+  };
+}
 
 class OrderService {
   async createOrder(orderData: CreateOrderDTO): Promise<Order> {
+    purgeLegacyPiiStorage();
+
     const orderNumber = `PED-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
     const subtotal = orderData.items.reduce(
       (acc, item) => acc + item.priceSnapshot * item.quantity,
@@ -15,9 +49,7 @@ class OrderService {
       ? Math.min(subtotal, Math.max(0, Number(orderData.coupon.discount_amount || 0)))
       : 0;
 
-    const netAfterCoupon = Math.max(0, subtotal - couponDiscount);
-    const pixDiscount = orderData.paymentMethod === 'pix' ? Math.round(netAfterCoupon * 0.1) : 0;
-    const totalDiscount = Number((couponDiscount + pixDiscount).toFixed(2));
+    const totalDiscount = Number(couponDiscount.toFixed(2));
     const total = Number(Math.max(0, subtotal - totalDiscount + shippingCost).toFixed(2));
 
     const newOrder: Order = {
@@ -40,80 +72,92 @@ class OrderService {
       shippingCost,
       discount: totalDiscount,
       total,
-      pixDiscountApplied: orderData.paymentMethod === 'pix',
+      pixDiscountApplied: false,
       encriptaSyncStatus: 'mock_local',
       encriptaOrderId: null,
     };
 
-    // 1. Persistência imediata local no navegador
-    this.saveOrderLocally(newOrder);
+    // Despacho seguro via BFF server-side (servidor recalcula preços, valida estoque/cupom e força status="pending")
+    const response = await fetch('/api/checkout/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        id: newOrder.id,
+        orderNumber: newOrder.orderNumber,
+        createdAt: newOrder.createdAt,
+        paymentMethod: newOrder.paymentMethod,
+        installments: newOrder.installments,
+        notes: newOrder.customer.notes,
+        couponCode: newOrder.couponCode,
+        shippingCost: newOrder.shippingCost,
+        customer: newOrder.customer,
+        shipping: newOrder.shipping,
+        items: newOrder.items.map((item) => ({
+          productId: item.product.id,
+          sku: item.sku || item.product.sku,
+          name: item.product.name,
+          variantId: item.variantId ?? null,
+          variantTitle: item.variantTitle ?? null,
+          quantity: item.quantity,
+          unitPrice: item.priceSnapshot,
+        })),
+      }),
+    });
 
-    // 2. Despacho seguro via BFF server-side (nunca expõe segredos Encripta no frontend)
-    try {
-      const response = await fetch('/api/checkout/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          id: newOrder.id,
-          orderNumber: newOrder.orderNumber,
-          createdAt: newOrder.createdAt,
-          status: newOrder.status,
-          paymentMethod: newOrder.paymentMethod,
-          installments: newOrder.installments,
-          notes: newOrder.customer.notes,
-          couponCode: newOrder.couponCode,
-          couponDiscount: newOrder.couponDiscount,
-          subtotal: newOrder.subtotal,
-          discount: newOrder.discount,
-          shippingCost: newOrder.shippingCost,
-          total: newOrder.total,
-          customer: newOrder.customer,
-          shipping: newOrder.shipping,
-          items: newOrder.items.map((item) => ({
-            productId: item.product.id,
-            sku: item.sku || item.product.sku,
-            name: item.product.name,
-            variantId: item.variantId ?? null,
-            variantTitle: item.variantTitle ?? null,
-            quantity: item.quantity,
-            unitPrice: item.priceSnapshot,
-          })),
-        }),
-      });
-
-      if (response.ok) {
-        const result = (await response.json()) as CheckoutOrderResponse;
-        newOrder.encriptaSyncStatus = result.encripta_sync_status;
-        newOrder.encriptaOrderId = result.encripta_order_id ?? null;
-        this.saveOrderLocally(newOrder);
+    if (!response.ok) {
+      let errMsg = 'Não foi possível finalizar o pedido. Verifique os itens da sacola.';
+      try {
+        const errBody = (await response.json()) as { error?: string };
+        if (errBody?.error) errMsg = errBody.error;
+      } catch {
+        // Mantém mensagem genérica segura
       }
-    } catch (err) {
-      console.warn('[OrderService] Pedido salvo localmente, envio ao BFF pendente.', err);
+      throw new Error(errMsg);
     }
+
+    const result = (await response.json()) as CheckoutOrderResponse;
+    newOrder.encriptaSyncStatus = result.encripta_sync_status;
+    newOrder.encriptaOrderId = result.encripta_order_id ?? null;
+    if (result.summary) {
+      newOrder.subtotal = result.summary.subtotal;
+      newOrder.discount = result.summary.discount_total;
+      newOrder.shippingCost = result.summary.shipping_total;
+      newOrder.total = result.summary.total;
+      newOrder.currency = result.summary.currency || newOrder.currency;
+      newOrder.status = 'pending';
+    }
+
+    // Armazena apenas resumo não-sensível em sessionStorage (sem CPF/CNPJ, e-mail, telefone ou endereço)
+    this.saveOrderSummaryToSession(newOrder);
 
     return newOrder;
   }
 
-  getOrders(): Order[] {
-    try {
-      const data = localStorage.getItem(LOCAL_STORAGE_ORDERS_KEY);
-      return data ? (JSON.parse(data) as Order[]) : [];
-    } catch {
-      return [];
-    }
-  }
-
   getOrderById(orderId: string): Order | undefined {
-    return this.getOrders().find((o) => o.id === orderId || o.orderNumber === orderId);
+    purgeLegacyPiiStorage();
+    try {
+      const raw = sessionStorage.getItem(SESSION_ORDER_SUMMARY_KEY);
+      if (!raw) return undefined;
+      const parsed = JSON.parse(raw) as Order;
+      if (parsed && (parsed.id === orderId || parsed.orderNumber === orderId)) {
+        return parsed;
+      }
+    } catch {
+      // Ignora
+    }
+    return undefined;
   }
 
-  private saveOrderLocally(order: Order): void {
-    const existing = this.getOrders().filter((o) => o.id !== order.id);
-    existing.unshift(order);
-    localStorage.setItem(LOCAL_STORAGE_ORDERS_KEY, JSON.stringify(existing));
+  private saveOrderSummaryToSession(order: Order): void {
+    try {
+      const sanitized = buildSanitizedOrderSummary(order);
+      sessionStorage.setItem(SESSION_ORDER_SUMMARY_KEY, JSON.stringify(sanitized));
+    } catch {
+      // Ignora ambientes sem sessionStorage
+    }
   }
 
   /**
@@ -123,29 +167,36 @@ class OrderService {
     const itemsList = order.items
       .map((item) => {
         const variantLabel = item.variantTitle ? ` — ${item.variantTitle}` : '';
-        return `• ${item.quantity}x ${item.product.name}${variantLabel} (${item.product.woodType}) - R$ ${item.priceSnapshot.toLocaleString('pt-BR')}`;
+        const materialLabel = item.product.woodType ? ` (${item.product.woodType})` : '';
+        return `• ${item.quantity}x ${item.product.name}${variantLabel}${materialLabel} - R$ ${item.priceSnapshot.toLocaleString('pt-BR')}`;
       })
       .join('\n');
 
     const paymentLabel =
       order.paymentMethod === 'pix'
-        ? 'PIX (com 10% de desconto)'
+        ? 'PIX (aguardando cobrança oficial do Concierge)'
         : order.paymentMethod === 'credit_card'
-          ? `Cartão de Crédito Parcelado (${order.installments || 1}x)`
+          ? `Cartão de Crédito (${order.installments || 1}x via link seguro)`
           : 'Acordo com Concierge VIP';
+
+    const customerLines: string[] = [];
+    if (order.customer.fullName) customerLines.push(`Nome: ${order.customer.fullName}`);
+    if (order.customer.document) customerLines.push(`Documento: ${order.customer.document}`);
+    if (order.customer.phone) customerLines.push(`WhatsApp: ${order.customer.phone}`);
+    if (order.customer.address.street && order.customer.address.city) {
+      customerLines.push(
+        `Entrega: ${order.customer.address.street}, ${order.customer.address.number} - ${order.customer.address.neighborhood}, ${order.customer.address.city}/${order.customer.address.state} (CEP: ${order.customer.address.zipCode})`,
+      );
+    }
+
+    const customerSection = customerLines.length > 0 ? `*CLIENTE:*\n${customerLines.join('\n')}\n\n` : '';
 
     return `*TAMBORILART — NOVO PEDIDO EXCLUSIVO*
 ---------------------------------------
 *Pedido:* ${order.orderNumber}
 *Data:* ${new Date(order.createdAt).toLocaleDateString('pt-BR')}
 
-*CLIENTE:*
-Nome: ${order.customer.fullName}
-Documento: ${order.customer.document}
-WhatsApp: ${order.customer.phone}
-Entrega: ${order.customer.address.street}, ${order.customer.address.number} - ${order.customer.address.neighborhood}, ${order.customer.address.city}/${order.customer.address.state} (CEP: ${order.customer.address.zipCode})
-
-*PEÇAS SELECIONADAS:*
+${customerSection}*PEÇAS SELECIONADAS:*
 ${itemsList}
 
 *VALORES:*
@@ -154,7 +205,7 @@ Frete Especializado (${order.shipping.carrierName}): R$ ${order.shippingCost.toL
 ${order.couponCode ? `Cupom (${order.couponCode}): aplicado\n` : ''}${order.discount > 0 ? `Desconto Total: - R$ ${order.discount.toLocaleString('pt-BR')}\n` : ''}*TOTAL FINAL:* R$ ${order.total.toLocaleString('pt-BR')}
 *Forma de Pagamento:* ${paymentLabel}
 
-Gostaria de confirmar a reserva e combinar os detalhes de entrega!`;
+Gostaria de confirmar a reserva e combinar os detalhes de pagamento e entrega!`;
   }
 
   generateWhatsAppConciergeMessage(order: Order): string {

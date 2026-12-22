@@ -8,8 +8,9 @@ import { useCategories } from '@/hooks/useCategories';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const { categories } = useCategories();
-  const footerCategories = categories.length > 0 ? categories : CATEGORIES;
+  const { categories, source } = useCategories();
+  const footerCategories =
+    source === 'encripta' ? categories : categories.length > 0 ? categories : CATEGORIES;
 
   return (
     <footer id="contato" className="bg-tamboril-obsidian text-tamboril-cream relative overflow-hidden border-t border-border/30">
@@ -116,18 +117,27 @@ const Footer = () => {
               <h4 className="text-base font-serif font-bold text-white tracking-wide">
                 Categorias Oficiais
               </h4>
-              <ul className="space-y-1.5 text-xs">
-                {footerCategories.map((cat) => (
-                  <li key={cat.slug}>
-                    <Link
-                      to={`/catalogo?categoria=${cat.slug}`}
-                      className="text-gray-300 hover:text-tamboril-gold transition-colors inline-block hover:translate-x-0.5 transform duration-150"
-                    >
-                      {cat.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {footerCategories.length > 0 ? (
+                <ul className="space-y-1.5 text-xs">
+                  {footerCategories.map((cat) => (
+                    <li key={cat.slug}>
+                      <Link
+                        to={`/catalogo?categoria=${cat.slug}`}
+                        className="text-gray-300 hover:text-tamboril-gold transition-colors inline-block hover:translate-x-0.5 transform duration-150"
+                      >
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Link
+                  to="/catalogo"
+                  className="text-xs text-gray-300 hover:text-tamboril-gold transition-colors inline-block"
+                >
+                  Consultar Acervo Disponível
+                </Link>
+              )}
             </div>
 
             <div className="lg:col-span-2 space-y-4">

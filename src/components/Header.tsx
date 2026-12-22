@@ -21,6 +21,7 @@ const Header = () => {
   const location = useLocation();
 
   const showCartControls = manifest.checkout_mode === 'native_checkout';
+  const hasCategoriesNav = categoryGroups.length > 0;
 
   const handleConcierge = () => {
     const text = encodeURIComponent('Olá! Gostaria de um atendimento personalizado com o concierge da TamborilArt.');
@@ -99,30 +100,32 @@ const Header = () => {
               )}
             </Link>
 
-            <div className="relative" onMouseEnter={handleMouseEnterCategories}>
-              <button
-                type="button"
-                data-categories-trigger="true"
-                onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                className={`flex items-center gap-1.5 text-sm font-medium transition-colors duration-200 py-1 ${
-                  isCategoriesOpen || (location.pathname === '/catalogo' && location.search.includes('categoria'))
-                    ? 'text-tamboril-gold font-semibold'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-                aria-expanded={isCategoriesOpen}
-                aria-haspopup="true"
-              >
-                <span>Categorias</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform duration-300 ${
-                    isCategoriesOpen ? 'rotate-180 text-tamboril-gold' : ''
+            {hasCategoriesNav && (
+              <div className="relative" onMouseEnter={handleMouseEnterCategories}>
+                <button
+                  type="button"
+                  data-categories-trigger="true"
+                  onClick={() => setIsCategoriesOpen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 text-sm font-medium transition-colors duration-200 py-1 ${
+                    isCategoriesOpen || (location.pathname === '/catalogo' && location.search.includes('categoria'))
+                      ? 'text-tamboril-gold font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
-                />
-                {(isCategoriesOpen || (location.pathname === '/catalogo' && location.search.includes('categoria'))) && (
-                  <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-tamboril-gold rounded-full" />
-                )}
-              </button>
-            </div>
+                  aria-expanded={isCategoriesOpen}
+                  aria-haspopup="true"
+                >
+                  <span>Categorias</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-300 ${
+                      isCategoriesOpen ? 'rotate-180 text-tamboril-gold' : ''
+                    }`}
+                  />
+                  {(isCategoriesOpen || (location.pathname === '/catalogo' && location.search.includes('categoria'))) && (
+                    <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-tamboril-gold rounded-full" />
+                  )}
+                </button>
+              </div>
+            )}
 
             <Link
               to="/sobre"
@@ -224,63 +227,65 @@ const Header = () => {
                 Catálogo de Obras
               </Link>
 
-              <div className="border-y border-border/50 py-2">
-                <button
-                  type="button"
-                  onClick={() => setIsMobileCategoriesOpen(!isMobileCategoriesOpen)}
-                  className="w-full flex items-center justify-between text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <span>Categorias ({categories.length || 12} Linhas)</span>
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-tamboril-gold transition-transform duration-300 ${
-                      isMobileCategoriesOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
+              {hasCategoriesNav && (
+                <div className="border-y border-border/50 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileCategoriesOpen(!isMobileCategoriesOpen)}
+                    className="w-full flex items-center justify-between text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span>Categorias ({categories.length})</span>
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-tamboril-gold transition-transform duration-300 ${
+                        isMobileCategoriesOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-                {isMobileCategoriesOpen && (
-                  <div className="pt-2 pb-3 space-y-4 pl-2">
-                    {categoryGroups.map((group, idx) => (
-                      <div key={idx} className="space-y-1.5">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-tamboril-gold/90">
-                          {group.title}
-                        </div>
-                        <div className="space-y-1 pl-2 border-l border-border/60">
-                          {group.categories.map((cat) => (
-                            <div key={cat.slug}>
-                              <Link
-                                to={`/catalogo?categoria=${cat.slug}`}
-                                onClick={() => {
-                                  setIsMobileCategoriesOpen(false);
-                                  setIsMenuOpen(false);
-                                }}
-                                className="block py-1.5 text-xs text-muted-foreground hover:text-tamboril-gold transition-colors"
-                              >
-                                {cat.name}
-                              </Link>
-                              {cat.subcategories?.map((sub) => (
+                  {isMobileCategoriesOpen && (
+                    <div className="pt-2 pb-3 space-y-4 pl-2">
+                      {categoryGroups.map((group, idx) => (
+                        <div key={idx} className="space-y-1.5">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-tamboril-gold/90">
+                            {group.title}
+                          </div>
+                          <div className="space-y-1 pl-2 border-l border-border/60">
+                            {group.categories.map((cat) => (
+                              <div key={cat.slug}>
                                 <Link
-                                  key={sub.slug}
-                                  to={`/catalogo?categoria=${cat.slug}&subcategoria=${sub.slug}`}
+                                  to={`/catalogo?categoria=${cat.slug}`}
                                   onClick={() => {
                                     setIsMobileCategoriesOpen(false);
                                     setIsMenuOpen(false);
                                   }}
-                                  className="block py-1 pl-3 text-[11px] text-muted-foreground/80 hover:text-tamboril-gold transition-colors"
+                                  className="block py-1.5 text-xs text-muted-foreground hover:text-tamboril-gold transition-colors"
                                 >
-                                  — {sub.name}
+                                  {cat.name}
                                 </Link>
-                              ))}
-                            </div>
-                          ))}
+                                {cat.subcategories?.map((sub) => (
+                                  <Link
+                                    key={sub.slug}
+                                    to={`/catalogo?categoria=${cat.slug}&subcategoria=${sub.slug}`}
+                                    onClick={() => {
+                                      setIsMobileCategoriesOpen(false);
+                                      setIsMenuOpen(false);
+                                    }}
+                                    className="block py-1 pl-3 text-[11px] text-muted-foreground/80 hover:text-tamboril-gold transition-colors"
+                                  >
+                                    — {sub.name}
+                                  </Link>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <Link
                 to="/sobre"
@@ -315,7 +320,9 @@ const Header = () => {
         )}
       </nav>
 
-      <CategoriesMegaMenu isOpen={isCategoriesOpen} onClose={() => setIsCategoriesOpen(false)} />
+      {hasCategoriesNav && (
+        <CategoriesMegaMenu isOpen={isCategoriesOpen} onClose={() => setIsCategoriesOpen(false)} />
+      )}
     </header>
   );
 };

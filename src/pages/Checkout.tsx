@@ -68,10 +68,6 @@ export const Checkout = () => {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardHolder, setCardHolder] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
   const [installments, setInstallments] = useState(1);
 
   const currency = manifest.currency || 'BRL';
@@ -549,57 +545,14 @@ export const Checkout = () => {
 
                   {paymentMethod === 'credit_card' && (
                     <div className="p-4 rounded-xl bg-background border border-border/80 space-y-4 animate-fade-in-up mt-4">
-                      <div>
-                        <label className="text-xs font-semibold text-foreground block mb-1">Número do Cartão</label>
-                        <Input
-                          required
-                          type="text"
-                          maxLength={19}
-                          placeholder="0000 0000 0000 0000"
-                          value={cardNumber}
-                          onChange={(e) => setCardNumber(e.target.value)}
-                          className="text-xs font-mono bg-card border-border/80 focus:border-tamboril-gold"
-                        />
+                      <div className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed bg-card border border-tamboril-gold/25 rounded-lg p-3">
+                        <Lock className="h-4 w-4 text-tamboril-gold shrink-0 mt-0.5" />
+                        <span>
+                          Por segurança, nenhum dado de cartão é digitado neste formulário. Após confirmar a reserva, nosso Concierge enviará o link oficial de pagamento protegido em ambiente bancário.
+                        </span>
                       </div>
                       <div>
-                        <label className="text-xs font-semibold text-foreground block mb-1">Nome Impresso no Cartão</label>
-                        <Input
-                          required
-                          type="text"
-                          placeholder="NOME COMO NO CARTÃO"
-                          value={cardHolder}
-                          onChange={(e) => setCardHolder(e.target.value.toUpperCase())}
-                          className="text-xs bg-card border-border/80 focus:border-tamboril-gold"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="text-xs font-semibold text-foreground block mb-1">Validade (MM/AA)</label>
-                          <Input
-                            required
-                            type="text"
-                            maxLength={5}
-                            placeholder="12/28"
-                            value={cardExpiry}
-                            onChange={(e) => setCardExpiry(e.target.value)}
-                            className="text-xs font-mono bg-card border-border/80 focus:border-tamboril-gold"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-semibold text-foreground block mb-1">CVV</label>
-                          <Input
-                            required
-                            type="text"
-                            maxLength={4}
-                            placeholder="123"
-                            value={cardCvv}
-                            onChange={(e) => setCardCvv(e.target.value)}
-                            className="text-xs font-mono bg-card border-border/80 focus:border-tamboril-gold"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-foreground block mb-1">Opção de Parcelamento</label>
+                        <label className="text-xs font-semibold text-foreground block mb-1">Preferência de Parcelamento</label>
                         <select
                           value={installments}
                           onChange={(e) => setInstallments(Number(e.target.value))}

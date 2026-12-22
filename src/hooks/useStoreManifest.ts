@@ -7,12 +7,8 @@ const FALLBACK_MANIFEST: StoreManifestResponse = {
   source: 'local',
   currency: 'BRL',
   locale: 'pt-BR',
-  sync_mode: 'hybrid',
   checkout_mode: 'native_checkout',
   shipping_origin_zip: '76200000',
-  cache_ttl_seconds: 120,
-  catalog_version: null,
-  last_pulled_at: null,
 };
 
 export function useStoreManifest() {

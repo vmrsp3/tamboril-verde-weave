@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { listCategories, upsertCanonicalProduct } from '../functions/_lib/catalogStore';
+import { getCatalogProductByIdOrSlug, listCategories, upsertCanonicalProduct } from '../functions/_lib/catalogStore';
 import { PagesEnv } from '../functions/_lib/env';
 import { saveSettingsPatch } from '../functions/_lib/settings';
 import { handleGetCategories } from '../functions/api/catalog/categories';
@@ -206,6 +206,9 @@ describe('BFF Pull API (/api/catalog/*) com If-None-Match / 304 e filtros', () =
     expect(autoCat.image_url).toBeNull();
     expect(autoCat.product_count).toBe(1);
 
+    // Categoria vazia sem produtos ativos é ocultada automaticamente na vitrine
+    expect(cats.find((c: { slug: string }) => c.slug === 'sem-foto')).toBeUndefined();
+
     // Ao adicionar foto ao produto automotivo, listCategories deriva image_url da categoria automaticamente
     await upsertCanonicalProduct(db, {
       ...pAuto,
@@ -214,5 +217,96 @@ describe('BFF Pull API (/api/catalog/*) com If-None-Match / 304 e filtros', () =
     });
     const refreshed = await listCategories(db);
     expect(refreshed.find((c) => c.slug === 'automotivo')?.image_url).toBe('https://cdn.example.com/cera.webp');
+  });
+
+  it('executa mark-and-sweep no Pull (/v1/catalog e /v1/categories), oculta categorias órfãs e arquiva em HTTP 404', async () => {
+    const db = createTestD1Database();
+    const env: PagesEnv = { DB: db, SITE_ENCRYPTION_KEY: 'chave-mestra-super-secreta-aes-256-gcm' };
+
+    await saveSettingsPatch(db, env, {
+      ENCRIPTA_API_BASE_URL: 'https://mock.supabase.co/functions/v1/site-catalog-api',
+      ENCRIPTA_SITE_ID: '11111111-1111-4111-8111-111111111111',
+      ENCRIPTA_CATALOG_API_KEY: 'enc_cat_sweep_03',
+      ENCRIPTA_SYNC_MODE: 'pull',
+    });
+
+    const p1 = sampleProduct('prod-1', 'mesa-tamboril', 'Mesa Tamboril', 4500, {
+      category: { id: 'cat-mesas', name: 'Mesas', slug: 'mesas' },
+    });
+    const p2 = sampleProduct('prod-2', 'banco-ipe', 'Banco Ipê', 1800, {
+      category: { id: 'cat-bancos', name: 'Bancos', slug: 'bancos' },
+    });
+
+    let phase = 1;
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.includes('/v1/products/')) {
+        return new Response(JSON.stringify({ error: 'Not found' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (url.includes('/v1/categories')) {
+        const list =
+          phase === 1
+            ? [
+                { id: 'cat-mesas', parent_id: null, name: 'Mesas', slug: 'mesas', product_count: 1 },
+                { id: 'cat-bancos', parent_id: null, name: 'Bancos', slug: 'bancos', product_count: 1 },
+              ]
+            : phase === 2
+              ? [{ id: 'cat-mesas', parent_id: null, name: 'Mesas', slug: 'mesas', product_count: 1 }]
+              : [];
+        return new Response(JSON.stringify({ data: list }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', ETag: `"cat-p${phase}"` },
+        });
+      }
+
+      const catalogList = phase === 1 ? [p1, p2] : phase === 2 ? [p1] : [];
+      return new Response(
+        JSON.stringify({
+          data: catalogList,
+          pagination: { page: 1, total_pages: 1, total: catalogList.length },
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', ETag: `"prod-p${phase}"` },
+        },
+      );
+    });
+
+    // Fase 1: 2 produtos e 2 categorias ativas
+    const r1 = await (await handleGetProducts(new Request('https://site.local/api/catalog/products'), env)).json();
+    const c1 = await (await handleGetCategories(new Request('https://site.local/api/catalog/categories'), env)).json();
+    expect(r1.items).toHaveLength(2);
+    expect(c1.categories.map((c: { slug: string }) => c.slug)).toEqual(['bancos', 'mesas']);
+
+    // Fase 2: Encripta omite prod-2 e cat-bancos -> mark-and-sweep arquiva prod-2 e oculta cat-bancos
+    phase = 2;
+    const r2 = await (await handleGetProducts(new Request('https://site.local/api/catalog/products'), env)).json();
+    const c2 = await (await handleGetCategories(new Request('https://site.local/api/catalog/categories'), env)).json();
+    expect(r2.items.map((p: { id: string }) => p.id)).toEqual(['prod-1']);
+    expect(await getCatalogProductByIdOrSlug(db, 'prod-2')).toBeNull();
+    expect(c2.categories.map((c: { slug: string }) => c.slug)).toEqual(['mesas']);
+
+    // GET /api/catalog/products/:slug com HTTP 404 na Pull API -> arquiva cache local de prod-1 e devolve source='encripta'
+    const res404 = await handleGetProductByIdOrSlug(
+      new Request('https://site.local/api/catalog/products/mesa-tamboril'),
+      env,
+      'mesa-tamboril',
+    );
+    expect(res404.status).toBe(404);
+    expect(await res404.json()).toMatchObject({ source: 'encripta', product: null });
+    expect(await getCatalogProductByIdOrSlug(db, 'prod-1')).toBeNull();
+
+    // Fase 3: Encripta retorna data: [] -> vitrine retorna arrays vazios mantendo source='encripta'
+    await upsertCanonicalProduct(db, { ...p1, updated_at: '2026-12-22T00:00:00.000Z' });
+    phase = 3;
+    const r3 = await (await handleGetProducts(new Request('https://site.local/api/catalog/products'), env)).json();
+    const c3 = await (await handleGetCategories(new Request('https://site.local/api/catalog/categories'), env)).json();
+    expect(r3.source).toBe('encripta');
+    expect(r3.items).toEqual([]);
+    expect(c3.source).toBe('encripta');
+    expect(c3.categories).toEqual([]);
   });
 });

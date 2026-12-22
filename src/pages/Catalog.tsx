@@ -20,8 +20,13 @@ export const Catalog = () => {
   const [loading, setLoading] = useState(true);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
-  const { categories: dynamicCategories } = useCategories();
-  const categoryList = dynamicCategories.length > 0 ? dynamicCategories : CATEGORIES;
+  const { categories: dynamicCategories, source } = useCategories();
+  const categoryList =
+    source === 'encripta'
+      ? dynamicCategories
+      : dynamicCategories.length > 0
+        ? dynamicCategories
+        : CATEGORIES;
 
   // Parâmetros extraídos da URL
   const selectedCategory = searchParams.get('categoria') || 'todas';

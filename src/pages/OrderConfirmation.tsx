@@ -7,8 +7,6 @@ import {
   Truck,
   Package,
   ArrowRight,
-  Copy,
-  Check,
   Home,
 } from 'lucide-react';
 import Header from '@/components/Header';
@@ -24,7 +22,6 @@ export const OrderConfirmation = () => {
   const { orderId } = useParams<{ orderId: string }>();
   const location = useLocation();
   const [order, setOrder] = useState<Order | null>(null);
-  const [copiedPix, setCopiedPix] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -38,16 +35,6 @@ export const OrderConfirmation = () => {
       }
     }
   }, [orderId, location.state]);
-
-  const handleCopyPix = () => {
-    if (!order) return;
-    const pixCode = `00020126580014BR.GOV.BCB.PIX0136tamborilart-ipora-go-pix-key5204000053039865406${order.total.toFixed(
-      2,
-    )}5802BR5916TAMBORILART ATELIE6005IPORA62070503***6304`;
-    navigator.clipboard.writeText(pixCode);
-    setCopiedPix(true);
-    setTimeout(() => setCopiedPix(false), 3000);
-  };
 
   const handleOpenWhatsApp = () => {
     if (!order) return;
@@ -97,14 +84,27 @@ export const OrderConfirmation = () => {
               </div>
             </div>
 
-            {order?.paymentMethod === 'concierge_whatsapp' && (
+            {order && (
               <div className="p-5 rounded-xl bg-tamboril-obsidian text-tamboril-cream border border-tamboril-gold/30 space-y-3 shadow-md">
-                <div className="flex items-center gap-2 text-tamboril-gold font-serif font-bold text-sm">
-                  <MessageCircle className="h-4 w-4" />
-                  Atendimento Concierge em Andamento
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-tamboril-gold font-serif font-bold text-sm">
+                    <MessageCircle className="h-4 w-4" />
+                    {order.paymentMethod === 'pix'
+                      ? 'Cobrança Oficial PIX via Concierge'
+                      : order.paymentMethod === 'credit_card'
+                        ? 'Link Seguro de Pagamento Parcelado'
+                        : 'Atendimento Concierge em Andamento'}
+                  </div>
+                  <span className="text-emerald-400 font-mono text-xs font-bold">
+                    Total: {formatStoreCurrency(order.total, order.currency || 'BRL')}
+                  </span>
                 </div>
                 <p className="text-xs text-tamboril-cream/80 leading-relaxed font-light">
-                  Os detalhes do seu pedido foram encaminhados diretamente ao nosso ateliê em Iporá-GO. Se a janela do WhatsApp não tiver aberto automaticamente, clique no botão abaixo para iniciar o diálogo.
+                  {order.paymentMethod === 'pix'
+                    ? 'Para sua segurança, o código PIX oficial e dinâmico desta reserva é emitido diretamente pelo nosso atendimento após a conferência de disponibilidade e frete.'
+                    : order.paymentMethod === 'credit_card'
+                      ? `Para proteger seus dados bancários, o link oficial de pagamento em até ${order.installments || 1}x será enviado diretamente pelo Concierge TamborilArt.`
+                      : 'Os detalhes da sua reserva foram registrados. Clique abaixo para conversar com nosso ateliê e confirmar a entrega.'}
                 </p>
                 <Button
                   className="w-full bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-bold text-xs shadow-sm"
@@ -113,35 +113,6 @@ export const OrderConfirmation = () => {
                   <MessageCircle className="mr-2 h-4 w-4" />
                   Abrir WhatsApp do Concierge da TamborilArt
                 </Button>
-              </div>
-            )}
-
-            {order?.paymentMethod === 'pix' && (
-              <div className="p-5 rounded-xl bg-card border border-border/80 space-y-3">
-                <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                  <span>Chave PIX Copia e Cola</span>
-                  <span className="text-emerald-400 font-mono font-bold">
-                    Total: {formatStoreCurrency(order.total, order.currency || 'BRL')}
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    readOnly
-                    value={`00020126580014BR.GOV.BCB.PIX0136tamborilart-ipora-go-pix-key5204000053039865406${order.total.toFixed(
-                      2,
-                    )}5802BR`}
-                    className="flex-1 bg-background border border-border/80 rounded-lg px-3 text-xs font-mono text-muted-foreground"
-                  />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 text-xs border-border/80"
-                    onClick={handleCopyPix}
-                  >
-                    {copiedPix ? <Check className="h-4 w-4 text-emerald-400 mr-1" /> : <Copy className="h-4 w-4 mr-1" />}
-                    {copiedPix ? 'Copiado!' : 'Copiar'}
-                  </Button>
-                </div>
               </div>
             )}
 

@@ -12,10 +12,10 @@ import {
   Database,
   Activity,
   ArrowLeft,
-  AlertTriangle,
   CheckCircle2,
   Eye,
   EyeOff,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import tamborilIcon from '@/assets/tamboril-icon.png';
@@ -31,8 +31,8 @@ import {
 
 interface AuthMeState {
   authenticated: boolean;
-  configured: boolean;
-  encryption_configured: boolean;
+  configured?: boolean;
+  encryption_configured?: boolean;
 }
 
 interface AdminStatusResponse {
@@ -44,7 +44,9 @@ interface AdminStatusResponse {
   sync_mode: string;
   checkout_mode: string;
   active_products: number;
+  archived_products?: number;
   categories_count: number;
+  hidden_categories_count?: number;
   cache_meta: CatalogCacheMeta | null;
   recent_webhooks: WebhookInboxLogEntry[];
 }
@@ -88,6 +90,7 @@ export const AdminEncripta = () => {
   const [loadingPanel, setLoadingPanel] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [resyncing, setResyncing] = useState(false);
+  const [purging, setPurging] = useState(false);
   const [testingManifest, setTestingManifest] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
 
@@ -136,10 +139,10 @@ export const AdminEncripta = () => {
           await loadPanelData();
         }
       } else {
-        setAuthState({ authenticated: false, configured: false, encryption_configured: false });
+        setAuthState({ authenticated: false });
       }
     } catch {
-      setAuthState({ authenticated: false, configured: false, encryption_configured: false });
+      setAuthState({ authenticated: false });
     } finally {
       setLoadingAuth(false);
     }
@@ -168,7 +171,7 @@ export const AdminEncripta = () => {
       toast.success('Sessão administrativa autenticada.');
       await checkAuth();
     } catch {
-      toast.error('Não foi possível conectar à API administrativa (/api/admin/auth/login).');
+      toast.error('Não foi possível conectar ao servidor de autenticação.');
     } finally {
       setLoggingIn(false);
     }
@@ -228,18 +231,26 @@ export const AdminEncripta = () => {
     toast.info(`Campo ${key} limpo no rascunho. Clique em "Salvar Configurações" para confirmar.`);
   };
 
-  const handleResync = async () => {
-    setResyncing(true);
+  const handleResync = async (purgeBeforeSync = false) => {
+    if (purgeBeforeSync) {
+      setPurging(true);
+    } else {
+      setResyncing(true);
+    }
     try {
       const res = await fetch('/api/admin/encripta/resync', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
+        body: JSON.stringify({ purge_before_sync: purgeBeforeSync }),
       });
       const json = (await res.json()) as {
         ok?: boolean;
         error?: string;
         catalog_error?: string | null;
         applied_products?: number;
+        pruned_products?: number;
+        pruned_categories?: number;
         active_products_total?: number;
         categories_total?: number;
       };
@@ -247,8 +258,9 @@ export const AdminEncripta = () => {
       if (!res.ok || !json.ok) {
         toast.error(json.error || json.catalog_error || 'Falha ao ressincronizar catálogo.');
       } else {
+        const prefix = purgeBeforeSync ? 'Cache limpo e reimportado' : 'Ressincronização concluída';
         toast.success(
-          `Ressincronização concluída: ${json.applied_products ?? 0} produto(s) atualizado(s), ${json.active_products_total ?? 0} ativo(s) no D1.`,
+          `${prefix}: ${json.applied_products ?? 0} aplicado(s), ${json.pruned_products ?? 0} produto(s) ocultado(s), ${json.pruned_categories ?? 0} categoria(s) ocultada(s), ${json.active_products_total ?? 0} ativo(s).`,
         );
       }
       await loadPanelData();
@@ -256,6 +268,7 @@ export const AdminEncripta = () => {
       toast.error('Erro de rede durante a ressincronização.');
     } finally {
       setResyncing(false);
+      setPurging(false);
     }
   };
 
@@ -266,13 +279,13 @@ export const AdminEncripta = () => {
       const data = await res.json();
       if (res.ok) {
         toast.success(
-          `Manifest BFF ativo (${data.connected ? 'Conectado ao Encripta' : 'Aguardando credenciais'} | Modo: ${data.sync_mode} | Conversão: ${data.checkout_mode}).`,
+          `Vitrine pública ativa (${data.connected ? 'Conectada' : 'Modo local'} | Conversão: ${data.checkout_mode} | Moeda: ${data.currency}).`,
         );
       } else {
         toast.error('Falha ao consultar /api/catalog/manifest.');
       }
     } catch {
-      toast.error('API BFF indisponível neste servidor. Execute com "npm run pages:dev" para testar Cloudflare Functions.');
+      toast.error('API da loja indisponível no momento.');
     } finally {
       setTestingManifest(false);
     }
@@ -359,18 +372,6 @@ export const AdminEncripta = () => {
               </p>
             </div>
 
-            {!authState?.configured && (
-              <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-700/60 text-amber-200 text-xs space-y-1.5">
-                <div className="font-semibold flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-                  Servidor local sem variáveis administrativas
-                </div>
-                <p className="font-light leading-relaxed">
-                  Para autenticar localmente, execute com Wrangler Pages Dev (<code className="font-mono">npm run pages:dev</code>) e defina <code className="font-mono">SITE_ADMIN_PASSWORD</code> e <code className="font-mono">SITE_ENCRYPTION_KEY</code> em <code className="font-mono">.dev.vars</code>.
-                </p>
-              </div>
-            )}
-
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground block">
@@ -383,7 +384,8 @@ export const AdminEncripta = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Digite SITE_ADMIN_PASSWORD"
+                    placeholder="Digite a senha administrativa"
+                    autoComplete="current-password"
                     className="pl-9 pr-10 bg-background border-border/80 focus:border-tamboril-gold text-sm"
                   />
                   <button
@@ -419,7 +421,8 @@ export const AdminEncripta = () => {
                   {statusData?.active_products ?? 0}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  {statusData?.categories_count ?? 0} categoria(s) sincronizada(s)
+                  {statusData?.categories_count ?? 0} categoria(s) visível(eis)
+                  {(statusData?.archived_products ?? 0) > 0 && ` • ${statusData?.archived_products} oculto(s)`}
                 </p>
               </div>
 
@@ -466,12 +469,22 @@ export const AdminEncripta = () => {
               <div className="p-5 rounded-2xl bg-card border border-border/80 flex flex-col justify-between gap-2">
                 <Button
                   type="button"
-                  onClick={handleResync}
-                  disabled={resyncing || loadingPanel}
+                  onClick={() => handleResync(false)}
+                  disabled={resyncing || purging || loadingPanel}
                   className="w-full bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-bold text-xs"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${resyncing ? 'animate-spin' : ''}`} />
                   {resyncing ? 'Ressincronizando...' : 'Ressincronizar Catálogo Agora'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleResync(true)}
+                  disabled={resyncing || purging || loadingPanel}
+                  className="w-full border-amber-700/60 text-amber-300 hover:border-amber-500 hover:bg-amber-950/40 text-xs"
+                >
+                  <Trash2 className={`h-3.5 w-3.5 mr-1.5 ${purging ? 'animate-pulse' : ''}`} />
+                  {purging ? 'Limpando e Reimportando...' : 'Limpar Cache Local & Reimportar'}
                 </Button>
                 <Button
                   type="button"

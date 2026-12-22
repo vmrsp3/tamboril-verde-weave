@@ -5,7 +5,11 @@ import {
 } from '../../src/types/encripta';
 import {
   getCacheMeta,
+  isProductHiddenOrDeleted,
+  reconcileMissingCategories,
+  reconcileMissingProducts,
   setCacheMeta,
+  softDeleteProductByIdentifier,
   upsertCanonicalProduct,
   upsertCanonicalProductsBatch,
   upsertCategories,
@@ -143,14 +147,14 @@ export async function syncCategoriesFromEncripta(
   db: D1Database,
   settings: EncriptaSettingsMap,
   force = false,
-): Promise<{ synced: boolean; notModified: boolean; error?: string }> {
+): Promise<{ synced: boolean; notModified: boolean; prunedCount: number; error?: string }> {
   if (!isPullConfigured(settings)) {
-    return { synced: false, notModified: false };
+    return { synced: false, notModified: false, prunedCount: 0 };
   }
 
   const cached = await getCacheMeta(db, 'categories');
   if (!force && isCacheFresh(cached?.last_pulled_at, settings.ENCRIPTA_CACHE_TTL_SECONDS)) {
-    return { synced: true, notModified: true };
+    return { synced: true, notModified: true, prunedCount: 0 };
   }
 
   const result = await fetchEncriptaPull<
@@ -159,22 +163,23 @@ export async function syncCategoriesFromEncripta(
   >(settings, '/v1/categories', { etag: force ? null : cached?.etag });
 
   if (!result.ok) {
-    return { synced: false, notModified: false, error: result.error };
+    return { synced: false, notModified: false, prunedCount: 0, error: result.error };
   }
 
   const nowIso = new Date().toISOString();
   if (result.notModified) {
     await setCacheMeta(db, { id: 'categories', etag: result.etag, last_pulled_at: nowIso });
-    return { synced: true, notModified: true };
+    return { synced: true, notModified: true, prunedCount: 0 };
   }
 
   const list = Array.isArray(result.data)
     ? result.data
     : result.data?.data || result.data?.categories || result.data?.items || [];
 
-  await upsertCategories(db, list, nowIso);
+  const activeCatIds = await upsertCategories(db, list, nowIso);
+  const prunedCount = await reconcileMissingCategories(db, activeCatIds, nowIso);
   await setCacheMeta(db, { id: 'categories', etag: result.etag, last_pulled_at: nowIso });
-  return { synced: true, notModified: false };
+  return { synced: true, notModified: false, prunedCount };
 }
 
 export async function syncCatalogFromEncripta(
@@ -186,10 +191,11 @@ export async function syncCatalogFromEncripta(
   notModified: boolean;
   appliedCount: number;
   skippedStaleCount: number;
+  prunedCount: number;
   error?: string;
 }> {
   if (!isPullConfigured(settings)) {
-    return { synced: false, notModified: false, appliedCount: 0, skippedStaleCount: 0 };
+    return { synced: false, notModified: false, appliedCount: 0, skippedStaleCount: 0, prunedCount: 0 };
   }
 
   const force = typeof forceOrOptions === 'boolean' ? forceOrOptions : Boolean(forceOrOptions.force);
@@ -198,7 +204,7 @@ export async function syncCatalogFromEncripta(
 
   const cached = await getCacheMeta(db, 'catalog');
   if (!bypassTtl && isCacheFresh(cached?.last_pulled_at, settings.ENCRIPTA_CACHE_TTL_SECONDS)) {
-    return { synced: true, notModified: true, appliedCount: 0, skippedStaleCount: 0 };
+    return { synced: true, notModified: true, appliedCount: 0, skippedStaleCount: 0, prunedCount: 0 };
   }
 
   interface PullCatalogPage {
@@ -215,6 +221,7 @@ export async function syncCatalogFromEncripta(
   let skippedTotal = 0;
   let firstEtag: string | null = cached?.etag ?? null;
   let catalogVersion: string | null = cached?.catalog_version ?? null;
+  const seenActiveProductIds: string[] = [];
   const nowIso = new Date().toISOString();
 
   do {
@@ -229,6 +236,7 @@ export async function syncCatalogFromEncripta(
         notModified: false,
         appliedCount: appliedTotal,
         skippedStaleCount: skippedTotal,
+        prunedCount: 0,
         error: result.error,
       };
     }
@@ -239,7 +247,7 @@ export async function syncCatalogFromEncripta(
         etag: result.etag,
         last_pulled_at: nowIso,
       });
-      return { synced: true, notModified: true, appliedCount: 0, skippedStaleCount: 0 };
+      return { synced: true, notModified: true, appliedCount: 0, skippedStaleCount: 0, prunedCount: 0 };
     }
 
     if (page === 1) {
@@ -251,6 +259,11 @@ export async function syncCatalogFromEncripta(
 
     const items = result.data?.data || result.data?.items || result.data?.products || [];
     if (items.length > 0) {
+      for (const item of items) {
+        if (item?.id && !isProductHiddenOrDeleted(item)) {
+          seenActiveProductIds.push(item.id);
+        }
+      }
       const batchRes = await upsertCanonicalProductsBatch(db, items, nowIso);
       appliedTotal += batchRes.applied;
       skippedTotal += batchRes.skippedStale;
@@ -259,6 +272,9 @@ export async function syncCatalogFromEncripta(
     totalPages = Math.max(1, Number(result.data?.pagination?.total_pages ?? 1));
     page++;
   } while (page <= totalPages && page <= 50);
+
+  // Reconciliação mark-and-sweep somente após todas as páginas concluírem sem erro
+  const prunedCount = await reconcileMissingProducts(db, seenActiveProductIds, nowIso);
 
   await setCacheMeta(db, {
     id: 'catalog',
@@ -272,6 +288,7 @@ export async function syncCatalogFromEncripta(
     notModified: false,
     appliedCount: appliedTotal,
     skippedStaleCount: skippedTotal,
+    prunedCount,
   };
 }
 
@@ -287,7 +304,14 @@ export async function pullSingleProductFromEncripta(
     | EncriptaCanonicalProduct
   >(settings, `/v1/products/${encodeURIComponent(idOrSlug)}`);
 
-  if (!res.ok || !res.data) return null;
+  if (!res.ok) {
+    if (res.status === 404) {
+      await softDeleteProductByIdentifier(db, idOrSlug);
+    }
+    return null;
+  }
+
+  if (!res.data) return null;
   const raw = res.data;
   const product =
     raw && typeof raw === 'object' && 'data' in raw && raw.data
@@ -298,5 +322,8 @@ export async function pullSingleProductFromEncripta(
   if (!product || !product.id) return null;
 
   await upsertCanonicalProduct(db, product);
+  if (isProductHiddenOrDeleted(product)) {
+    return null;
+  }
   return product;
 }

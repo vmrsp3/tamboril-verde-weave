@@ -222,7 +222,9 @@ export type EncriptaWebhookEvent =
   | 'product.upserted'
   | 'product.stock_price_updated'
   | 'product.deleted'
-  | 'catalog.full_sync';
+  | 'catalog.full_sync'
+  | 'category.upserted'
+  | 'category.deleted';
 
 export interface EncriptaWebhookPingData {
   message?: string;
@@ -240,8 +242,22 @@ export interface EncriptaWebhookDeletedData {
   deleted_at?: string;
 }
 
+export interface EncriptaWebhookCategoryUpsertedData {
+  category?: EncriptaCategoryItem;
+}
+
+export interface EncriptaWebhookCategoryDeletedData {
+  id?: string;
+  slug?: string;
+  deleted_at?: string;
+}
+
 export interface EncriptaWebhookFullSyncData {
   products: EncriptaCanonicalProduct[];
+  categories?: EncriptaCategoryItem[];
+  active_product_ids?: string[];
+  replace_all?: boolean;
+  sync_id?: string;
   batch_count?: number;
   batch_index?: number;
   total_batches?: number;
@@ -262,7 +278,10 @@ export interface EncriptaWebhookResponse {
   duplicate?: boolean;
   ignored_stale?: boolean;
   synced_count?: number;
+  pruned_products_count?: number;
+  pruned_categories_count?: number;
   external_product_id?: string;
+  external_category_id?: string;
   publication_url?: string;
   error?: string;
 }
@@ -277,6 +296,10 @@ export interface EncriptaCategoryRef {
   slug: string;
   image_url?: string | null;
   description?: string | null;
+  is_active?: boolean;
+  visible?: boolean;
+  status?: string;
+  deleted_at?: string | null;
 }
 
 export interface EncriptaCategoryItem {
@@ -287,6 +310,10 @@ export interface EncriptaCategoryItem {
   image_url?: string | null;
   description?: string | null;
   product_count?: number;
+  is_active?: boolean;
+  visible?: boolean;
+  status?: string;
+  deleted_at?: string | null;
   updated_at?: string;
   subcategories?: EncriptaCategoryItem[];
 }
@@ -380,6 +407,13 @@ export interface EncriptaCanonicalProduct {
   dimensions: EncriptaDimensions;
   media: EncriptaProductMedia;
 
+  // Flags opcionais de visibilidade / ciclo de vida (PLANO-012)
+  visible?: boolean;
+  is_visible?: boolean;
+  published?: boolean;
+  is_active?: boolean;
+  deleted_at?: string | null;
+
   // Bloco A — Antecipado (Reserva de Contrato)
   has_variants?: boolean;
   options?: EncriptaProductOption[];
@@ -393,17 +427,8 @@ export interface StoreManifestResponse {
   source: 'encripta' | 'local';
   currency: string;
   locale: string;
-  sync_mode: EncriptaSyncMode;
   checkout_mode: EncriptaCheckoutMode;
   shipping_origin_zip: string;
-  cache_ttl_seconds: number;
-  catalog_version?: string | null;
-  last_pulled_at?: string | null;
-  site?: {
-    id?: string;
-    name?: string;
-  };
-  raw_manifest?: Record<string, unknown> | null;
 }
 
 export interface CatalogProductsResponse {
@@ -523,12 +548,21 @@ export interface EncriptaOrderPayload {
   items: EncriptaOrderItemPayload[];
 }
 
+export interface CheckoutOrderSummary {
+  subtotal: number;
+  discount_total: number;
+  shipping_total: number;
+  total: number;
+  currency: string;
+  status: string;
+}
+
 export interface CheckoutOrderResponse {
   ok: boolean;
   id: string;
   encripta_sync_status: 'synced' | 'pending' | 'mock_local';
   encripta_order_id?: string | null;
-  canonical_payload: EncriptaOrderPayload;
+  summary?: CheckoutOrderSummary;
   error?: string;
 }
 

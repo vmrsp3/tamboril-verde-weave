@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getCatalogProductByIdOrSlug, queryCatalogProducts } from '../functions/_lib/catalogStore';
+import { getCatalogProductByIdOrSlug, listCategories, queryCatalogProducts } from '../functions/_lib/catalogStore';
 import { computeHmacSha256Hex } from '../functions/_lib/crypto';
 import { PagesEnv } from '../functions/_lib/env';
 import { saveSettingsPatch } from '../functions/_lib/settings';
@@ -275,5 +275,186 @@ describe('Webhook Receptor HMAC-SHA256 (/api/webhooks/encripta/catalog)', () => 
     expect((await handleCatalogWebhook(reqDel, env)).status).toBe(200);
     expect(await getCatalogProductByIdOrSlug(env.DB, prod.id)).toBeNull();
     expect((await queryCatalogProducts(env.DB)).total).toBe(1);
+  });
+
+  it('respeita flags de ocultação, impede ressurreição por evento atrasado, suporta category.* com cascata e full_sync multi-lote', async () => {
+    const env = await setupEnv();
+
+    // 1. Insere 2 produtos em categorias distintas
+    const prodA = makeProduct({
+      id: '10000000-0000-4000-8000-000000000001',
+      slug: 'peca-a',
+      sku: 'SKU-A',
+      category: { id: 'cat-a', name: 'Categoria A', slug: 'categoria-a' },
+      subcategory: { id: 'sub-a', name: 'Subcategoria A', slug: 'sub-a' },
+      updated_at: '2026-12-20T10:00:00.000Z',
+    });
+    const prodB = makeProduct({
+      id: '10000000-0000-4000-8000-000000000002',
+      slug: 'peca-b',
+      sku: 'SKU-B',
+      category: { id: 'cat-b', name: 'Categoria B', slug: 'categoria-b' },
+      subcategory: null,
+      updated_at: '2026-12-20T10:00:00.000Z',
+    });
+    const prodC = makeProduct({
+      id: '10000000-0000-4000-8000-000000000003',
+      slug: 'peca-c',
+      sku: 'SKU-C',
+      category: { id: 'cat-c', name: 'Categoria C', slug: 'categoria-c' },
+      subcategory: null,
+      updated_at: '2026-12-20T10:00:00.000Z',
+    });
+
+    for (const [idx, p] of [prodA, prodB, prodC].entries()) {
+      const req = await buildSignedWebhookRequest({
+        secret: webhookSecret,
+        siteId,
+        event: 'product.upserted',
+        deliveryId: `del-seed-${idx}`,
+        envelope: { event: 'product.upserted', delivery_id: `del-seed-${idx}`, site_id: siteId, data: { product: p } },
+      });
+      expect((await handleCatalogWebhook(req, env)).status).toBe(200);
+    }
+
+    // 2. product.upserted com visible: false oculta prodB e sua categoria órfã cat-b
+    const reqHide = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'product.upserted',
+      deliveryId: 'del-hide-b',
+      envelope: {
+        event: 'product.upserted',
+        delivery_id: 'del-hide-b',
+        site_id: siteId,
+        data: {
+          product: { ...prodB, visible: false, updated_at: '2026-12-20T11:00:00.000Z' },
+        },
+      },
+    });
+    expect((await handleCatalogWebhook(reqHide, env)).status).toBe(200);
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodB.id)).toBeNull();
+    expect((await listCategories(env.DB)).find((c) => c.slug === 'categoria-b')).toBeUndefined();
+
+    // 3. product.deleted em prodC seguido de product.upserted atrasado NÃO ressuscita prodC
+    const reqDelC = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'product.deleted',
+      deliveryId: 'del-c-1',
+      envelope: {
+        event: 'product.deleted',
+        delivery_id: 'del-c-1',
+        site_id: siteId,
+        data: { id: prodC.id, deleted_at: '2026-12-20T12:00:00.000Z' },
+      },
+    });
+    expect((await handleCatalogWebhook(reqDelC, env)).status).toBe(200);
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodC.id)).toBeNull();
+
+    const reqResurrectStale = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'product.upserted',
+      deliveryId: 'del-c-stale',
+      envelope: {
+        event: 'product.upserted',
+        delivery_id: 'del-c-stale',
+        site_id: siteId,
+        data: {
+          product: { ...prodC, updated_at: '2026-12-20T11:30:00.000Z' },
+        },
+      },
+    });
+    expect(await (await handleCatalogWebhook(reqResurrectStale, env)).json()).toMatchObject({
+      ok: true,
+      ignored_stale: true,
+    });
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodC.id)).toBeNull();
+
+    // 4. category.upserted e category.deleted em cascata (remove pai cat-a e oculta sub-a)
+    const reqCatUpsert = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'category.upserted',
+      deliveryId: 'del-cat-up',
+      envelope: {
+        event: 'category.upserted',
+        delivery_id: 'del-cat-up',
+        site_id: siteId,
+        data: { category: { id: 'cat-a', name: 'Categoria A Renomeada', slug: 'categoria-a' } },
+      },
+    });
+    expect((await handleCatalogWebhook(reqCatUpsert, env)).status).toBe(200);
+    expect((await listCategories(env.DB)).find((c) => c.id === 'cat-a')?.name).toBe('Categoria A Renomeada');
+
+    const reqCatDel = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'category.deleted',
+      deliveryId: 'del-cat-del',
+      envelope: {
+        event: 'category.deleted',
+        delivery_id: 'del-cat-del',
+        site_id: siteId,
+        data: { id: 'cat-a', deleted_at: '2026-12-20T13:00:00.000Z' },
+      },
+    });
+    const catDelJson = await (await handleCatalogWebhook(reqCatDel, env)).json();
+    expect(catDelJson).toMatchObject({ ok: true, external_category_id: 'cat-a' });
+    expect(catDelJson.pruned_categories_count).toBeGreaterThanOrEqual(2);
+    expect(await listCategories(env.DB)).toEqual([]);
+
+    // 5. catalog.full_sync multi-lote (2 lotes): mantém apenas prodD e prodE, arquivando prodA
+    const prodD = makeProduct({
+      id: '10000000-0000-4000-8000-000000000004',
+      slug: 'peca-d',
+      sku: 'SKU-D',
+      category: { id: 'cat-d', name: 'Categoria D', slug: 'categoria-d' },
+      subcategory: null,
+      updated_at: '2026-12-20T14:00:00.000Z',
+    });
+    const prodE = makeProduct({
+      id: '10000000-0000-4000-8000-000000000005',
+      slug: 'peca-e',
+      sku: 'SKU-E',
+      category: { id: 'cat-e', name: 'Categoria E', slug: 'categoria-e' },
+      subcategory: null,
+      updated_at: '2026-12-20T14:00:00.000Z',
+    });
+
+    const reqBatch0 = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'catalog.full_sync',
+      deliveryId: 'del-sync-b0',
+      envelope: {
+        event: 'catalog.full_sync',
+        delivery_id: 'del-sync-b0',
+        site_id: siteId,
+        data: { sync_id: 'sync-01', batch_index: 0, total_batches: 2, products: [prodD] },
+      },
+    });
+    const b0Json = await (await handleCatalogWebhook(reqBatch0, env)).json();
+    expect(b0Json.pruned_products_count).toBeUndefined();
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodA.id)).not.toBeNull();
+
+    const reqBatch1 = await buildSignedWebhookRequest({
+      secret: webhookSecret,
+      siteId,
+      event: 'catalog.full_sync',
+      deliveryId: 'del-sync-b1',
+      envelope: {
+        event: 'catalog.full_sync',
+        delivery_id: 'del-sync-b1',
+        site_id: siteId,
+        data: { sync_id: 'sync-01', batch_index: 1, total_batches: 2, products: [prodE] },
+      },
+    });
+    const b1Json = await (await handleCatalogWebhook(reqBatch1, env)).json();
+    expect(b1Json.pruned_products_count).toBe(1);
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodA.id)).toBeNull();
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodD.id)).not.toBeNull();
+    expect(await getCatalogProductByIdOrSlug(env.DB, prodE.id)).not.toBeNull();
   });
 });

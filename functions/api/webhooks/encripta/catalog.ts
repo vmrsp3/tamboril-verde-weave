@@ -1,4 +1,7 @@
 import {
+  EncriptaCategoryItem,
+  EncriptaWebhookCategoryDeletedData,
+  EncriptaWebhookCategoryUpsertedData,
   EncriptaWebhookDeletedData,
   EncriptaWebhookEnvelope,
   EncriptaWebhookEvent,
@@ -7,11 +10,18 @@ import {
   EncriptaWebhookResponse,
 } from '../../../../src/types/encripta';
 import {
+  getCacheMeta,
   getWebhookDelivery,
+  isProductHiddenOrDeleted,
+  reconcileMissingCategories,
+  reconcileMissingProducts,
   recordWebhookDelivery,
+  setCacheMeta,
+  softDeleteCategory,
   softDeleteProduct,
   upsertCanonicalProduct,
   upsertCanonicalProductsBatch,
+  upsertCategories,
 } from '../../../_lib/catalogStore';
 import { timingSafeEqualStr, verifyEncriptaSignature } from '../../../_lib/crypto';
 import { jsonResponse, PagesEnv } from '../../../_lib/env';
@@ -242,11 +252,148 @@ export async function handleCatalogWebhook(request: Request, env: PagesEnv): Pro
         const products = Array.isArray(data?.products) ? data.products : [];
         const batchRes = await upsertCanonicalProductsBatch(env.DB, products, nowIso);
 
+        let prunedCategoriesCount: number | undefined;
+        if (Array.isArray(data?.categories)) {
+          const activeCatIds = await upsertCategories(env.DB, data.categories, nowIso);
+          prunedCategoriesCount = await reconcileMissingCategories(env.DB, activeCatIds, nowIso);
+        }
+
+        const activeBatchProductIds = products
+          .filter((p) => p?.id && !isProductHiddenOrDeleted(p))
+          .map((p) => p.id);
+
+        let prunedProductsCount: number | undefined;
+        if (Array.isArray(data?.active_product_ids)) {
+          prunedProductsCount = await reconcileMissingProducts(env.DB, data.active_product_ids, nowIso);
+        } else if (typeof data?.total_batches === 'number' && data.total_batches >= 1) {
+          interface FullSyncSession {
+            sync_id: string | null;
+            total_batches: number;
+            seen_batches: number;
+            seen_ids: string[];
+            started_at: string;
+          }
+
+          const incomingSyncId = data.sync_id?.trim() || null;
+          const prevMeta = await getCacheMeta(env.DB, 'full_sync_session');
+          let session: FullSyncSession | null = null;
+          if (prevMeta?.manifest_json) {
+            try {
+              session = JSON.parse(prevMeta.manifest_json) as FullSyncSession;
+            } catch {
+              session = null;
+            }
+          }
+
+          const sessionAgeMs = session?.started_at ? Date.now() - Date.parse(session.started_at) : Infinity;
+          const shouldReset =
+            !session ||
+            !Number.isFinite(sessionAgeMs) ||
+            sessionAgeMs > 5 * 60 * 1000 ||
+            session.seen_batches >= session.total_batches ||
+            data.total_batches === 1 ||
+            (incomingSyncId !== null && session.sync_id !== incomingSyncId);
+
+          const nextSession: FullSyncSession = shouldReset
+            ? {
+                sync_id: incomingSyncId,
+                total_batches: data.total_batches,
+                seen_batches: 0,
+                seen_ids: [],
+                started_at: nowIso,
+              }
+            : {
+                ...session!,
+                total_batches: data.total_batches,
+              };
+
+          const mergedIds = new Set<string>(nextSession.seen_ids);
+          for (const pid of activeBatchProductIds) mergedIds.add(pid);
+          nextSession.seen_ids = Array.from(mergedIds);
+          nextSession.seen_batches += 1;
+
+          if (nextSession.seen_batches >= nextSession.total_batches) {
+            prunedProductsCount = await reconcileMissingProducts(env.DB, nextSession.seen_ids, nowIso);
+            await env.DB.prepare("DELETE FROM catalog_cache_meta WHERE id = 'full_sync_session'").run();
+          } else {
+            await setCacheMeta(env.DB, {
+              id: 'full_sync_session',
+              catalog_version: incomingSyncId,
+              last_pulled_at: nowIso,
+              manifest_json: JSON.stringify(nextSession),
+            });
+          }
+        } else if (data?.replace_all === true || products.length === 0) {
+          prunedProductsCount = await reconcileMissingProducts(env.DB, activeBatchProductIds, nowIso);
+        }
+
         return logAndReply(
           {
             ok: true,
             delivery_id: deliveryId,
             synced_count: batchRes.applied,
+            ...(prunedProductsCount !== undefined ? { pruned_products_count: prunedProductsCount } : {}),
+            ...(prunedCategoriesCount !== undefined ? { pruned_categories_count: prunedCategoriesCount } : {}),
+          },
+          200,
+          deliveryId,
+          event,
+          envelopeSiteId,
+        );
+      }
+
+      case 'category.upserted': {
+        const rawData = envelope.data as unknown as EncriptaWebhookCategoryUpsertedData & EncriptaCategoryItem;
+        const cat = rawData?.category ?? rawData;
+        if (!cat || !cat.id || !cat.slug) {
+          return logAndReply(
+            { ok: false, delivery_id: deliveryId, error: 'Payload category.upserted sem id ou slug.' },
+            400,
+            deliveryId,
+            event,
+            envelopeSiteId,
+            'Payload de categoria inválido',
+          );
+        }
+
+        await upsertCategories(env.DB, [cat], nowIso);
+        return logAndReply(
+          {
+            ok: true,
+            delivery_id: deliveryId,
+            external_category_id: cat.id,
+          },
+          200,
+          deliveryId,
+          event,
+          envelopeSiteId,
+        );
+      }
+
+      case 'category.deleted': {
+        const data = envelope.data as unknown as EncriptaWebhookCategoryDeletedData;
+        if (!data?.id && !data?.slug) {
+          return logAndReply(
+            { ok: false, delivery_id: deliveryId, error: 'Payload category.deleted sem id ou slug.' },
+            400,
+            deliveryId,
+            event,
+            envelopeSiteId,
+            'ID/slug ausente em category.deleted',
+          );
+        }
+
+        const prunedCount = await softDeleteCategory(
+          env.DB,
+          { id: data.id, slug: data.slug },
+          data.deleted_at || nowIso,
+        );
+        return logAndReply(
+          {
+            ok: true,
+            delivery_id: deliveryId,
+            external_category_id: data.id || data.slug,
+            pruned_categories_count: prunedCount,
           },
           200,
           deliveryId,

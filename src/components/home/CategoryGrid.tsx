@@ -4,8 +4,17 @@ import { CATEGORIES } from '@/data/products';
 import { useCategories } from '@/hooks/useCategories';
 
 export const CategoryGrid = () => {
-  const { categories } = useCategories();
-  const items = categories.length > 0 ? categories : CATEGORIES.map((c) => ({ ...c, product_count: 0 }));
+  const { categories, source, isLoading } = useCategories();
+  const items =
+    source === 'encripta'
+      ? categories
+      : categories.length > 0
+        ? categories
+        : CATEGORIES.map((c) => ({ ...c, product_count: 0 }));
+
+  if (!isLoading && items.length === 0) {
+    return null;
+  }
 
   return (
     <section id="categorias" className="py-24 bg-background border-b border-border/40">

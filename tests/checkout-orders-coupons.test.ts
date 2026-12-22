@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { upsertCanonicalProduct } from '../functions/_lib/catalogStore';
 import { verifyEncriptaSignature } from '../functions/_lib/crypto';
 import { PagesEnv } from '../functions/_lib/env';
 import { saveSettingsPatch } from '../functions/_lib/settings';
@@ -19,6 +20,7 @@ describe('Checkout Orders & Coupons Endpoints (Blocos B e C)', () => {
     const webhookSecret = 'enc_whsec_orders_test_999';
 
     await saveSettingsPatch(db, env, {
+      ENCRIPTA_API_BASE_URL: 'https://demo.supabase.co/functions/v1/site-catalog-api',
       ENCRIPTA_SITE_ID: siteId,
       ENCRIPTA_ORG_ID: orgId,
       ENCRIPTA_CATALOG_API_KEY: 'enc_cat_orders_123',
@@ -26,11 +28,50 @@ describe('Checkout Orders & Coupons Endpoints (Blocos B e C)', () => {
       ENCRIPTA_ORDERS_WEBHOOK_URL: 'https://demo.supabase.co/functions/v1/ecommerce-webhook',
     });
 
+    await upsertCanonicalProduct(db, {
+      id: 'prod-uuid-1',
+      slug: 'centro-mesa-tamboril',
+      sku: 'TAMB-001',
+      gtin: null,
+      type: 'product',
+      name: 'Centro de Mesa Tamboril',
+      description: 'Peça autoral.',
+      brand: 'TamborilArt',
+      status: 'active',
+      featured: false,
+      display_order: 1,
+      search_keywords: [],
+      updated_at: '2026-12-21T12:00:00.000Z',
+      price: 199.9,
+      compare_at_price: null,
+      currency: 'BRL',
+      in_stock: true,
+      stock_qty: 5,
+      category: null,
+      subcategory: null,
+      attributes: [],
+      dimensions: { weight: 2, weight_unit: 'KG', width: 30, height: 10, depth: 30, dimension_unit: 'CM' },
+      media: { cover_url: null, images: [], videos: [] },
+    });
+
     let capturedUrl = '';
     let capturedHeaders: Headers | null = null;
     let capturedRawBody = '';
 
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.includes('/v1/promotions/validate')) {
+        return new Response(
+          JSON.stringify({
+            valid: true,
+            promotion_id: 'promo-bemvindo',
+            kind: 'coupon',
+            discount_type: 'percent',
+            discount_value: 10,
+            discount_amount: 19.99,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
       capturedUrl = url;
       capturedHeaders = new Headers(init?.headers);
       capturedRawBody = String(init?.body || '');
@@ -91,6 +132,15 @@ describe('Checkout Orders & Coupons Endpoints (Blocos B e C)', () => {
 
     expect(json.encripta_sync_status).toBe('synced');
     expect(json.encripta_order_id).toBe('enc-ord-777');
+    expect(json.canonical_payload).toBeUndefined();
+    expect(json.summary).toEqual({
+      subtotal: 199.9,
+      discount_total: 19.99,
+      shipping_total: 24.9,
+      total: 204.81,
+      currency: 'BRL',
+      status: 'pending',
+    });
     expect(capturedUrl).toBe(`https://demo.supabase.co/functions/v1/ecommerce-webhook?org_id=${orgId}`);
     expect(capturedHeaders?.get('X-API-Key')).toBe('enc_cat_orders_123');
 

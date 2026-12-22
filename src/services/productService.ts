@@ -34,12 +34,8 @@ const DEFAULT_MANIFEST: StoreManifestResponse = {
   source: 'local',
   currency: 'BRL',
   locale: 'pt-BR',
-  sync_mode: 'hybrid',
   checkout_mode: 'native_checkout',
   shipping_origin_zip: '76200000',
-  cache_ttl_seconds: 120,
-  catalog_version: null,
-  last_pulled_at: null,
 };
 
 async function safeFetchJson<T>(url: string): Promise<T | null> {
@@ -213,12 +209,22 @@ class ProductService {
   }
 
   async getProductBySlug(slug: string): Promise<Product | undefined> {
-    const remote = await safeFetchJson<{ source: 'encripta' | 'local'; product: Parameters<typeof adaptCanonicalProductToStoreProduct>[0] | null }>(
-      `/api/catalog/products/${encodeURIComponent(slug)}`,
-    );
-
-    if (remote && remote.source === 'encripta') {
-      return remote.product ? adaptCanonicalProductToStoreProduct(remote.product) : undefined;
+    try {
+      const res = await fetch(`/api/catalog/products/${encodeURIComponent(slug)}`, {
+        headers: { Accept: 'application/json' },
+      });
+      const contentType = res.headers.get('Content-Type') || '';
+      if (contentType.includes('application/json') && (res.ok || res.status === 404)) {
+        const remote = (await res.json()) as {
+          source?: 'encripta' | 'local';
+          product?: Parameters<typeof adaptCanonicalProductToStoreProduct>[0] | null;
+        };
+        if (remote && remote.source === 'encripta') {
+          return remote.product ? adaptCanonicalProductToStoreProduct(remote.product) : undefined;
+        }
+      }
+    } catch {
+      // Fallback para dados locais apenas quando a API BFF não estiver acessível
     }
 
     const found = PRODUCTS_DATA.find((p) => p.slug === slug || p.id === slug || p.sku === slug);
@@ -244,7 +250,7 @@ class ProductService {
     const remote = await safeFetchJson<{ source: 'encripta' | 'local'; categories: EncriptaCategoryItem[] }>(
       '/api/catalog/categories',
     );
-    if (remote && remote.source === 'encripta' && Array.isArray(remote.categories) && remote.categories.length > 0) {
+    if (remote && remote.source === 'encripta' && Array.isArray(remote.categories)) {
       return {
         source: 'encripta',
         categories: remote.categories.map(mapEncriptaCategoryToStoreCategory),

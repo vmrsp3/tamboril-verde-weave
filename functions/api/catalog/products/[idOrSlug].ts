@@ -26,7 +26,12 @@ export async function handleGetProductByIdOrSlug(
 
   const stats = await getCatalogStats(env.DB);
   const source: 'encripta' | 'local' =
-    stats.activeProducts > 0 || pullReady || Boolean(settings.ENCRIPTA_SITE_ID) ? 'encripta' : 'local';
+    stats.activeProducts > 0 ||
+    pullReady ||
+    Boolean(settings.ENCRIPTA_SITE_ID) ||
+    Boolean(settings.ENCRIPTA_WEBHOOK_SIGNING_SECRET)
+      ? 'encripta'
+      : 'local';
 
   if (!product) {
     return jsonResponse({ source, product: null, error: 'Produto não encontrado.' }, 404);
