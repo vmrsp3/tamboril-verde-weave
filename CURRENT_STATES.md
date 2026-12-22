@@ -43,6 +43,7 @@
 ---
 
 ## Registro de Auto-Aprimoramento (Self-Annealing)
+- **Compatibilidade `npm ci` no Cloudflare Pages (`.npmrc`)**: No `npm@10.9.9` usado pelo Cloudflare Pages, o `peerOptional vitest@"^4.1.0 || ^5.0.0"` declarado por `@cloudflare/workers-utils@0.64.0` conflita com `vitest@3.2.7` (`vite@^5.4.19`) e falha com `EUSAGE: Missing: vitest@5.1.2 from lock file`. Adicionar `.npmrc` com `legacy-peer-deps=true` faz `npm clean-install` e `npm ci` ignorarem a resolução de peerDependencies opcionais conflitantes com saída `0` e sem avisos `ERESOLVE`.
 - **Lockfile Obsoleto no Cloudflare Pages + `wrangler.jsonc`**: Quando `wrangler.jsonc` está presente na raiz, o build v2 do Cloudflare Pages entra no modo Wrangler e ignora `SKIP_DEPENDENCY_INSTALL` do dashboard; manter `bun.lockb` desatualizado junto ao `package-lock.json` fazia o build falhar com `bun install --frozen-lockfile`. A remoção de `bun.lockb` corrige o deploy permanentemente.
 - **Checkout Autoritativo no BFF (Zero Trust no F12)**: Nunca aceitar `unitPrice`, `discount`, `total` ou `status: "paid"` do navegador; sempre consultar `catalog_products` no D1, revalidar cupom server-side, forçar `status: "pending"` / `payment.status: "pending"` e devolver apenas `summary` sanitizado (sem `canonical_payload`/`site_id`/`err.message` bruto).
 - **Rate-Limit de Login Admin sem PII de IP**: Armazenar apenas `SHA-256(ip + pepper)` em `admin_login_attempts` (5 falhas → bloqueio de 15 min / `HTTP 429` com `Retry-After`).
