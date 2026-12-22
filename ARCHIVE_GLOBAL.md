@@ -191,3 +191,19 @@
 - **Objetivo Macro**: Recálculo autoritativo de preços/estoque/cupons no D1 e `status: "pending"` forçado em `/api/checkout/orders`, remoção de inputs de cartão em claro (PCI-DSS) e PIX fictício, eliminação de PII em `localStorage`, minimização de `/api/catalog/manifest` e `/api/admin/auth/me`, rate-limit SHA-256 (`HTTP 429`) via `0004_security_rate_limit.sql`, sanitização de bundle `/admin`, whitelist HTTPS de `<iframe>` com `sandbox`, `public/_headers` (CSP/HSTS/`X-Robots-Tag`) e `public/robots.txt`.
 
 ---
+
+### ID: PLANO-014 — Reformulação Incremental de Comunicação v2 + Preservação do Catálogo Comercial
+- **Status do Plano**: Integralmente Concluído e Homologado pelo Operador (OK).
+- **Data de Início**: 2026-12-22
+- **Data de Homologação Final**: 2026-12-22
+- **Documento do Plano**: [plano-014-reformulacao-v2.md](file:///home/vinicius/.gemini/antigravity/brain/f45741bd-4878-432b-878a-e412c15ab0c0/plano-014-reformulacao-v2.md)
+- **Objetivo Macro**: Aplicar a nova comunicação v2 da Tamboril de forma incremental sobre a base existente (identidade chiaroscuro, fontes, emblema, rotas e integração Encripta/D1 preservados), incorporando a pilha interativa de 4 fotos reais do ateliê no Hero, mantendo integralmente os elementos comerciais de catálogo proprietário (`/catalogo`, MegaMenu `Categorias`, sacola, `CategoryGrid`, `FeaturedProducts` e `installmentPrice`) e concentrando o contato direto de WhatsApp no balão flutuante.
+
+#### Resumo das Entregas Homologadas:
+1. **Ativos reais & Open Graph**: Inclusão das 4 fotos reais do ateliê na ordem validada (`src/assets/atelie/01..04-*.jpg`, preservando placa desfocada na foto 04) e `public/og-atelie.jpg`.
+2. **Hero & Pilha Interativa**: Novo componente `AtelierPhotoStack.tsx` com navegação por clique/toque, swipe, setas (`44×44px`), teclado, contador `1 de 4`, legenda, dica e suporte a `prefers-reduced-motion`; faixa de 4 informações factuais e SEO/OG v2 em `index.html`.
+3. **Linguagem v2 & Seções**: Manifesto curto e sobre o ateliê (`#atelie`) com link `Conheça o manifesto completo` direcionando para `/sobre` (foto e texto integral do fundador preservados), `Processo` (`#processo`), `Sob medida` (`#sob-medida`), `Contato` (`#contato`) com endereço completo (`Avenida Jerusalem, 592, Iporá, GO, CEP 76200-000`), remoção de `encripta@encripta.site` e `Clube de Colecionadores`, e atualização do Pinterest para `https://pin.it/7MwMtzUOG`.
+4. **Catálogo Comercial & WhatsApp Flutuante**: Preservação integral de `CATEGORIES`, `CATEGORY_GROUPS`, `PRODUCTS_DATA` fallback local, `installmentPrice`, MegaMenu `Categorias` (fundo sólido opaco + guarda de hover/click `350ms`), `CartSheet` (`z-[60]`), `CategoryGrid`, `FeaturedProducts` e páginas internas; remoção dos CTAs redundantes de WhatsApp (`Header`, `Hero`, `CategoriesMegaMenu`, `BrandValues`, `Footer`, `About`) mantendo o balão flutuante `FloatingWhatsApp.tsx`.
+5. **QA Local**: `npm run typecheck` (0 erros em `app` e `functions`), `npm run lint` (0 erros), `npm test` (6/6 suites, 19/19 testes), `npm run build` limpo e pré-visualização desktop/mobile conferida.
+
+---

@@ -28,11 +28,11 @@
 ---
 
 ## Status Operacional Atual
-- **Planos Concluídos e Publicados em Produção**: `ID: PLANO-010`, `PLANO-011`, `PLANO-012` e `PLANO-013` arquivados em [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md).
+- **Planos Concluídos e Publicados em Produção**: `ID: PLANO-010`, `PLANO-011`, `PLANO-012`, `PLANO-013` e `PLANO-014` arquivados em [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md).
 - **Estado**: Produção provisionada no Cloudflare Pages (`tamborilart`) com banco D1 remoto `tamboril-store-db` (`database_id: 427e9087-cd4c-4188-8c20-29144c78954a`) e migrations `0001`–`0004` aplicadas. Pendente apenas o cadastro manual dos secrets `SITE_ADMIN_PASSWORD` e `SITE_ENCRYPTION_KEY` no painel Cloudflare e credenciais Encripta em `/admin`.
 - **URL Oficial em Produção**: https://tamborilart.pages.dev
 - **Referência Visual/Comercial para Futuras Edições**: [1.html](file:///home/vinicius/Área%20de%20trabalho/1.html)
-- **Histórico Macro Anterior**: [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md) (`ID: PLANO-001` a `PLANO-006`, `PLANO-008` a `PLANO-013`).
+- **Histórico Macro Anterior**: [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md) (`ID: PLANO-001` a `PLANO-006`, `PLANO-008` a `PLANO-014`).
 
 ---
 
@@ -43,6 +43,7 @@
 ---
 
 ## Registro de Auto-Aprimoramento (Self-Annealing)
+- **Stacking Context (`backdrop-blur-md` no `<header>`) vs `CartSheet` e `CategoriesMegaMenu`**: Aplicar `bg-tamboril-obsidian/95 backdrop-blur-md` no `<header>` fixo (`z-50`) criou contexto de empilhamento que deixava o texto do Hero vazar sob o MegaMenu e cobria o topo do `CartSheet` (`z-50`). Manter o `<header>` sólido (`bg-tamboril-obsidian`), usar `z-50` no `CategoriesMegaMenu`, `z-[60]` no `CartSheet` e guarda de `350ms` (`hoverOpenedAtRef`) no clique de `Categorias` elimina o vazamento, a oclusão e o fechamento acidental em hover+click.
 - **Compatibilidade `npm ci` no Cloudflare Pages (`.npmrc`)**: No `npm@10.9.9` usado pelo Cloudflare Pages, o `peerOptional vitest@"^4.1.0 || ^5.0.0"` declarado por `@cloudflare/workers-utils@0.64.0` conflita com `vitest@3.2.7` (`vite@^5.4.19`) e falha com `EUSAGE: Missing: vitest@5.1.2 from lock file`. Adicionar `.npmrc` com `legacy-peer-deps=true` faz `npm clean-install` e `npm ci` ignorarem a resolução de peerDependencies opcionais conflitantes com saída `0` e sem avisos `ERESOLVE`.
 - **Lockfile Obsoleto no Cloudflare Pages + `wrangler.jsonc`**: Quando `wrangler.jsonc` está presente na raiz, o build v2 do Cloudflare Pages entra no modo Wrangler e ignora `SKIP_DEPENDENCY_INSTALL` do dashboard; manter `bun.lockb` desatualizado junto ao `package-lock.json` fazia o build falhar com `bun install --frozen-lockfile`. A remoção de `bun.lockb` corrige o deploy permanentemente.
 - **Checkout Autoritativo no BFF (Zero Trust no F12)**: Nunca aceitar `unitPrice`, `discount`, `total` ou `status: "paid"` do navegador; sempre consultar `catalog_products` no D1, revalidar cupom server-side, forçar `status: "pending"` / `payment.status: "pending"` e devolver apenas `summary` sanitizado (sem `canonical_payload`/`site_id`/`err.message` bruto).
