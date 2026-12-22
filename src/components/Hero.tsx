@@ -1,97 +1,75 @@
-import { ArrowRight, MessageCircle } from 'lucide-react';
-import { HeroButton } from '@/components/ui/hero-button';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import logoImage from '@/assets/logo.jpg';
+import { HeroButton } from '@/components/ui/hero-button';
+import AtelierPhotoStack from '@/components/home/AtelierPhotoStack';
+
+const INFO_STRIP_ITEMS = [
+  'Produção em série pequena',
+  'Desenho e acabamento no ateliê',
+  'Atendimento direto com a Tamboril',
+  'Iporá, Goiás',
+] as const;
 
 const Hero = () => {
-  const handleConcierge = () => {
-    const text = encodeURIComponent('Olá! Gostaria de um atendimento personalizado com o concierge da TamborilArt sobre peças sob medida e acervo exclusivo.');
-    window.open(`https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`, '_blank');
-  };
-
   return (
-    <section id="home" className="relative min-h-[90vh] flex items-center justify-center bg-background border-b border-border/40 pt-28 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
-        <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Left Column: Commercial Value & Editorial Positioning */}
-          <div className="lg:col-span-7 text-center lg:text-left space-y-8">
+    <section id="home" className="relative bg-background border-b border-border/40 pt-28 sm:pt-32">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full pb-16 sm:pb-20">
+        <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          {/* Coluna Esquerda: Posicionamento v2 */}
+          <div className="lg:col-span-7 text-center lg:text-left space-y-7">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-tamboril-gold font-medium font-mono">
-                <span className="w-6 h-px bg-tamboril-gold/60"></span>
-                Curadoria de Arte & Raízes Centenárias
+              <div className="inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.26em] text-tamboril-gold font-medium font-mono">
+                <span className="w-6 h-px bg-tamboril-gold/60" aria-hidden="true" />
+                Ateliê Tamboril · Iporá, Goiás
               </div>
-              
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-medium text-foreground leading-[1.12] tracking-tight">
-                Esculturas Vivas & <br />
-                <span className="text-tamboril-gold font-serif italic">Mobiliário em Madeira Maciça</span>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-medium text-foreground leading-[1.1] tracking-tight">
+                A madeira encontra{' '}
+                <span className="text-tamboril-gold font-serif italic">sua forma.</span>
               </h1>
-              
-              <p className="text-base sm:text-lg text-muted-foreground/90 max-w-2xl font-sans font-light leading-relaxed">
-                Troncos e raízes centenárias resgatados do Cerrado goiano, esculpidos pelo tempo e pelas mãos do ateliê. Obras únicas numeradas que traduzem a nobreza da matéria-prima bruta em peças de colecionador.
+
+              <p className="text-base sm:text-lg text-muted-foreground/95 max-w-2xl mx-auto lg:mx-0 font-sans font-light leading-relaxed">
+                Objetos de parede e mesa desenhados a partir de curvas, vazios e contrastes naturais. Produzidos em série pequena no ateliê Tamboril, em Iporá, para compor a casa com presença, função e calma.
               </p>
             </div>
 
-            {/* Direct Commercial CTAs */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-2">
-              <HeroButton 
+            {/* CTAs */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-1">
+              <HeroButton
                 asChild
-                variant="golden" 
-                size="lg" 
-                className="group bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold tracking-wide text-sm px-8 rounded-lg shadow-sm"
+                variant="golden"
+                size="lg"
+                className="group bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold tracking-wide text-sm px-8 rounded-lg shadow-sm min-h-12 focus-visible:ring-2 focus-visible:ring-tamboril-gold"
               >
                 <Link to="/catalogo">
-                  Explorar Acervo
-                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform ml-2" />
+                  Conhecer a coleção
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0 transition-transform ml-2" />
                 </Link>
               </HeroButton>
-              
-              <HeroButton 
-                variant="outline" 
-                size="lg"
-                className="border-border hover:border-tamboril-gold/60 text-foreground font-medium text-sm px-6 rounded-lg bg-card/40 hover:bg-card transition-all"
-                onClick={handleConcierge}
+            </div>
+          </div>
+
+          {/* Coluna Direita: Pilha interativa de fotos reais do ateliê */}
+          <div className="lg:col-span-5 relative flex justify-center lg:justify-end overflow-x-clip">
+            <AtelierPhotoStack />
+          </div>
+        </div>
+      </div>
+
+      {/* Faixa de informações (4.3) */}
+      <div className="border-t border-border/50 bg-card/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-center lg:text-left">
+            {INFO_STRIP_ITEMS.map((item) => (
+              <li
+                key={item}
+                className="flex items-center justify-center lg:justify-start gap-2.5 text-xs font-mono uppercase tracking-[0.14em] text-muted-foreground"
               >
-                <MessageCircle className="h-4 w-4 mr-2 text-tamboril-gold" />
-                Atendimento Concierge
-              </HeroButton>
-            </div>
-
-            {/* Gallery Provenance Details */}
-            <div className="pt-8 border-t border-border/40 flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-muted-foreground/80 font-mono uppercase tracking-wider">
-              <span>Madeiras Nobres Certificadas</span>
-              <span className="text-tamboril-gold/40">•</span>
-              <span>Exemplares Únicos (1 of 1)</span>
-              <span className="text-tamboril-gold/40">•</span>
-              <span>Engradados Especiais de Obra</span>
-            </div>
-          </div>
-
-          {/* Right Column: Showcase Studio Frame */}
-          <div className="lg:col-span-5 relative flex justify-center lg:justify-end">
-            <div className="relative max-w-sm sm:max-w-md w-full">
-              {/* Card Container with Museum Aesthetic */}
-              <div className="relative bg-card rounded-2xl p-4 sm:p-5 border border-border/80 shadow-xl">
-                <div className="overflow-hidden rounded-xl bg-tamboril-obsidian border border-border/40">
-                  <img 
-                    src={logoImage} 
-                    alt="TamborilArt - Arte em Madeira Maciça" 
-                    className="w-full h-auto object-cover contrast-105"
-                  />
-                </div>
-                
-                {/* Museum Label */}
-                <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between text-xs font-mono">
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground block">Ateliê Autoral</span>
-                    <span className="font-medium text-foreground tracking-wide">TamborilArt • Iporá — GO</span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded bg-tamboril-obsidian text-tamboril-gold border border-tamboril-gold/20 text-[11px] tracking-wider uppercase font-medium">
-                    Acervo 2026
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+                <span className="w-1.5 h-1.5 rounded-full bg-tamboril-gold shrink-0" aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
