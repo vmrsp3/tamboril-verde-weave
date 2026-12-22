@@ -155,3 +155,39 @@
 4. **Fase 4: Validação Técnica e Visual**: Conferência visual das imagens geradas, `npm run lint` (0 erros), `npx tsc --noEmit` (0 erros) e `npm run build` concluído com sucesso (`6.17s`).
 
 ---
+
+### ID: PLANO-010 — Integração Padrão-Ouro TamborilArt ↔ Sistema Encripta (Cloudflare Pages Functions + D1)
+- **Status do Plano**: Integralmente Concluído e Publicado em Produção.
+- **Data de Início**: 2026-12-15
+- **Data de Publicação Final**: 2026-12-22
+- **Documento do Plano**: [plano-010-integracao-encripta-padrao-ouro.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-010-integracao-encripta-padrao-ouro.md)
+- **Objetivo Macro**: Implementar arquitetura BFF em Cloudflare Pages Functions + Cloudflare D1 (`migrations/0001_encripta_integration.sql`), receptor de webhook HMAC-SHA256 idempotente, Pull API com `ETag`/`304`, painel administrativo `/admin` com criptografia AES-256-GCM para as 15 variáveis padrão-ouro, galeria multimídia com 4 providers de vídeo, suporte a grade/variações, cupons e checkout canônico.
+
+---
+
+### ID: PLANO-011 — Alinhamento de Mídia, Categorias e Pull API no Padrão de Mercado
+- **Status do Plano**: Integralmente Concluído e Publicado em Produção.
+- **Data de Início**: 2026-12-15
+- **Data de Publicação Final**: 2026-12-22
+- **Documento do Plano**: [plano-011-alinhamento-midia-categorias-padrao-mercado.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-011-alinhamento-midia-categorias-padrao-mercado.md)
+- **Objetivo Macro**: Adicionar `image_url`/`description` em `catalog_categories` (`0002_category_media.sql`), suportar envelope `data` na Pull API, derivar capas e `product_count` reais via SQL, eliminar repetição de `/og-logo.jpg` e Unsplash fixo via `ProductImageFallback`, fallback de destaques na Home e rota automática `/v1/promotions/validate`.
+
+---
+
+### ID: PLANO-012 — Ocultação, Remoção e Reconciliação de Produtos e Categorias
+- **Status do Plano**: Integralmente Concluído e Publicado em Produção.
+- **Data de Início**: 2026-12-21
+- **Data de Publicação Final**: 2026-12-22
+- **Documento do Plano**: [plano-012-ocultacao-remocao-produtos-categorias.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-012-ocultacao-remocao-produtos-categorias.md)
+- **Objetivo Macro**: Implementar *mark-and-sweep* na Pull API e em `catalog.full_sync` multi-lote, flags de visibilidade e anti-ressurreição temporal (`source_updated_at`), migration `0003_catalog_visibility_lifecycle.sql`, eventos `category.upserted`/`category.deleted` com cascata, ocultação automática de categorias órfãs, ação de limpeza/reimportação no `/admin` e guarda anti-mock no frontend quando `source === 'encripta'`.
+
+---
+
+### ID: PLANO-013 — Blindagem de Segurança Pré-Produção (Front-End, APIs BFF, Checkout & /admin)
+- **Status do Plano**: Integralmente Concluído e Publicado em Produção.
+- **Data de Início**: 2026-12-21
+- **Data de Publicação Final**: 2026-12-22
+- **Documento do Plano**: [plano-013-blindagem-seguranca-pre-producao.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-013-blindagem-seguranca-pre-producao.md)
+- **Objetivo Macro**: Recálculo autoritativo de preços/estoque/cupons no D1 e `status: "pending"` forçado em `/api/checkout/orders`, remoção de inputs de cartão em claro (PCI-DSS) e PIX fictício, eliminação de PII em `localStorage`, minimização de `/api/catalog/manifest` e `/api/admin/auth/me`, rate-limit SHA-256 (`HTTP 429`) via `0004_security_rate_limit.sql`, sanitização de bundle `/admin`, whitelist HTTPS de `<iframe>` com `sandbox`, `public/_headers` (CSP/HSTS/`X-Robots-Tag`) e `public/robots.txt`.
+
+---

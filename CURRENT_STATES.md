@@ -3,14 +3,14 @@
 ## Metadados do Projeto
 - **Projeto**: Loja Virtual Oficial TamborilArt (`tamboril-verde-weave`)
 - **Objetivo Central**: Manter a base comercial da loja virtual TamborilArt (identidade escura chiaroscuro, dourado e tipografia serifada clássica com forte apelo de e-commerce e vitrine), a partir do estado restaurado `7e6738b` + emblema oficial (`PLANO-009`), implementando a arquitetura padrão-ouro de integração com o Sistema Encripta (`PLANO-010` — Cloudflare Pages Functions + D1).
-- **Última Atualização**: 2026-12-15
+- **Última Atualização**: 2026-12-22
 
 ---
 
 ## Governança de MCPs por Demanda Eminente
-- **MCPs Necessários na Fase Local Atual**: Nenhum servidor MCP externo (operações locais via Node, Vite, Vitest, Wrangler D1 local e Pages Dev).
+- **MCPs Necessários na Fase Local Atual**: Nenhum servidor MCP externo (operações locais via Node, Vite, Vitest e Wrangler D1 local).
+- **MCP Utilizado no Deploy Remoto**: `cloudflare_cloudflare` (provisionamento do D1 remoto `tamboril-store-db`, migrations `0001`–`0004`, binding no Pages e verificação de deploy — pode ser desativado ao retornar à fase exclusivamente local).
 - **MCPs Dispensados / Inativos**:
-  - `cloudflare_cloudflare`: Dispensado na fase local (reativar somente após aprovação do operador para provisionar o banco D1 remoto e fazer deploy em produção).
   - `meta-social-technologies`, `google-cloud-developer_developer-knowledge`, `gemini-api_gemini-api-docs`.
 - **MCPs de Apoio Sob Demanda**:
   - `chrome-devtools`: Inspeção visual responsiva local (`localhost`) quando solicitada pelo operador.
@@ -28,27 +28,29 @@
 ---
 
 ## Status Operacional Atual
-- **Plano Ativo**: `ID: PLANO-011` — Alinhamento de Mídia, Categorias e Pull API no Padrão de Mercado (TamborilArt ↔ Sistema Encripta)
-- **Documento do Plano**: [plano-011-alinhamento-midia-categorias-padrao-mercado.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-011-alinhamento-midia-categorias-padrao-mercado.md)
-- **Plano Base Anterior (Concluído localmente — aguardando OK final junto ao PLANO-011)**: `ID: PLANO-010` — [plano-010-integracao-encripta-padrao-ouro.md](file:///home/vinicius/.gemini/antigravity/brain/5a945a79-892d-403c-b9fd-75254759df30/plano-010-integracao-encripta-padrao-ouro.md)
-- **Estado**: Implementação local concluída e validada (`0002_category_media.sql`, `typecheck`, `lint`, `build`, 13/13 testes Vitest, dados locais do D1 preservados). Aguardando revisão local e **OK** do operador antes de commit/push/deploy remoto.
-- **URL Oficial em Produção (anterior aos ajustes locais)**: https://tamborilart.pages.dev
+- **Planos Concluídos e Publicados em Produção**: `ID: PLANO-010`, `PLANO-011`, `PLANO-012` e `PLANO-013` arquivados em [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md).
+- **Estado**: Produção provisionada no Cloudflare Pages (`tamborilart`) com banco D1 remoto `tamboril-store-db` (`database_id: 427e9087-cd4c-4188-8c20-29144c78954a`) e migrations `0001`–`0004` aplicadas. Pendente apenas o cadastro manual dos secrets `SITE_ADMIN_PASSWORD` e `SITE_ENCRYPTION_KEY` no painel Cloudflare e credenciais Encripta em `/admin`.
+- **URL Oficial em Produção**: https://tamborilart.pages.dev
 - **Referência Visual/Comercial para Futuras Edições**: [1.html](file:///home/vinicius/Área%20de%20trabalho/1.html)
-- **Histórico Macro Anterior**: [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md) (`ID: PLANO-001` a `PLANO-006`, `PLANO-008`, `PLANO-009`).
+- **Histórico Macro Anterior**: [ARCHIVE_GLOBAL.md](file:///home/vinicius/HDFedora/Projetos/tamboril-verde-weave/ARCHIVE_GLOBAL.md) (`ID: PLANO-001` a `PLANO-006`, `PLANO-008` a `PLANO-013`).
 
 ---
 
-## Fases do Plano de Ação em Andamento (ID: PLANO-011)
+## Fases do Plano de Ação em Andamento
 
-- Fase 1: Governança de estado, migration D1 `0002_category_media.sql`, loader multi-migration nos testes e extensão dos tipos compartilhados. (Concluída localmente — aguardando OK)
-- Fase 2: Pull API (`data`), derivação automática de capa de categoria, `product_count` real em SQL e fallback de `/v1/promotions/validate`. (Concluída localmente — aguardando OK)
-- Fase 3: Vitrine padrão de mercado sem fotos falsas do Unsplash, sem repetição de `/og-logo.jpg`, fallback da Home e metadados condicionais. (Concluída localmente — aguardando OK)
-- Fase 4: Melhoria de UX no login `/admin` (mostrar/ocultar senha + `.trim()` defensivo). (Concluída localmente — aguardando OK)
-- Fase 5: Testes Vitest (5 arquivos / 13 testes), migration local não-destrutiva no D1 e auditoria final (`typecheck`, `lint`, `build`, `test`). (Concluída localmente — aguardando OK)
+- Nenhum plano ativo em execução no momento. Aguardando definição do próximo ciclo pelo operador.
 
 ---
 
 ## Registro de Auto-Aprimoramento (Self-Annealing)
+- **Lockfile Obsoleto no Cloudflare Pages + `wrangler.jsonc`**: Quando `wrangler.jsonc` está presente na raiz, o build v2 do Cloudflare Pages entra no modo Wrangler e ignora `SKIP_DEPENDENCY_INSTALL` do dashboard; manter `bun.lockb` desatualizado junto ao `package-lock.json` fazia o build falhar com `bun install --frozen-lockfile`. A remoção de `bun.lockb` corrige o deploy permanentemente.
+- **Checkout Autoritativo no BFF (Zero Trust no F12)**: Nunca aceitar `unitPrice`, `discount`, `total` ou `status: "paid"` do navegador; sempre consultar `catalog_products` no D1, revalidar cupom server-side, forçar `status: "pending"` / `payment.status: "pending"` e devolver apenas `summary` sanitizado (sem `canonical_payload`/`site_id`/`err.message` bruto).
+- **Rate-Limit de Login Admin sem PII de IP**: Armazenar apenas `SHA-256(ip + pepper)` em `admin_login_attempts` (5 falhas → bloqueio de 15 min / `HTTP 429` com `Retry-After`).
+- **CSP + Whitelist de Iframes em Cloudflare Pages**: `public/_headers` + validação estrita de hosts HTTPS (`youtube.com`, `youtube-nocookie.com`, `player.vimeo.com`) com `sandbox` bloqueiam embeds arbitrários e indexação de `/admin` e `/api/`.
+- **Reconciliação *Mark-and-Sweep* na Pull API & `catalog.full_sync`**: `upsert` isolado nunca remove registros omitidos pelo ERP; executar *mark-and-sweep* paginado em lotes de 50 IDs (limite de bind params do Cloudflare D1) após todas as páginas HTTP `200` ou fechamento dos lotes de `full_sync` elimina produtos/categorias órfãos mesmo quando `data: []`.
+- **Anti-Ressurreição Temporal em `softDeleteProduct`**: Atualizar `source_updated_at = deletedAt` ao arquivar impede que entregas `product.upserted` atrasadas reativem produtos já removidos/ocultados.
+- **Invalidação de ETag na Migration `0003`**: Zerar `etag` e `last_pulled_at` em `catalog_cache_meta` (sem tocar em `site_integration_settings`) força 1 ciclo imediato de reconciliação no próximo acesso/resync.
+- **Guarda `source === 'encripta'` em Listas Vazias**: Remover `&& remote.categories.length > 0` e tratar `HTTP 404` JSON em `getProductBySlug` impede que o frontend ressuscite as 12 categorias mockadas (`CATEGORIES`) ou `PRODUCTS_DATA` quando o catálogo integrado está legitimamente vazio.
 - **Contrato Real da Pull API Encripta (`data`)**: A resposta real do Encripta em `/v1/catalog` e `/v1/categories` encapsula o array na chave `data`; `encriptaPull.ts` passou a aceitar `data || items || products` (e `data || categories || items`), além de derivar `product_count` e `image_url` diretamente dos produtos ativos no D1 quando omitidos.
 - **Higiene Visual Sem Placeholders Enganosos**: Substituir `media` vazia por `/og-logo.jpg` ou categorias sem capa por foto hardcoded de móveis do Unsplash distorce a vitrine; usar `ProductImageFallback` neutro e card editorial tipográfico mantém fidelidade de catálogo.
 - **Rollback do `PLANO-007` (Direção Visual e Apelo Comercial)**: A versão do `PLANO-007` (tema claro) perdeu o apelo comercial e assumiu aparência de blog informativo. Futuras edições partem de `7e6738b` preservando o esquema escuro + dourado + `Playfair Display` e o padrão de loja/vitrine de [1.html](file:///home/vinicius/Área%20de%20trabalho/1.html).
