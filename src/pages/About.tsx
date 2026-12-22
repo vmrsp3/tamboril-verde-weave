@@ -1,4 +1,4 @@
-import { ShieldCheck, Award, TreePine, Sparkles, ArrowRight, MessageCircle } from 'lucide-react';
+import { ShieldCheck, Award, TreePine, Sparkles, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -7,14 +7,8 @@ import Footer from '@/components/Footer';
 import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 import founderPhoto from '@/assets/founder-photo.jpg';
 import { useNavigate } from 'react-router-dom';
-
 const About = () => {
   const navigate = useNavigate();
-
-  const handleWhatsAppConcierge = () => {
-    const text = encodeURIComponent('Olá! Li o manifesto da TamborilArt e gostaria de conversar com o fundador sobre uma peça exclusiva.');
-    window.open(`https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`, '_blank');
-  };
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-tamboril-gold/30">
@@ -25,15 +19,15 @@ const About = () => {
         {/* Hero Section */}
         <section className="relative py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
           <Badge variant="outline" className="mb-4 border-tamboril-gold/40 text-tamboril-gold bg-tamboril-gold/10 px-4 py-1.5 text-xs uppercase tracking-widest font-semibold">
-            Origem, Arte & Filosofia
+            Origem &amp; Ateliê
           </Badge>
-          
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground max-w-4xl mx-auto leading-tight">
-            A Alma da <span className="text-tamboril-gold">TamborilArt</span>
+
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-medium tracking-tight text-foreground max-w-4xl mx-auto leading-tight">
+            O manifesto da <span className="text-tamboril-gold">Tamboril</span>
           </h1>
-          
-          <p className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            Mobiliário de luxo autoral e arte escultural que resgatam as raízes do Cerrado brasileiro, transformando superação e matéria-prima nobre em peças atemporais de colecionador.
+
+          <p className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-light">
+            Objetos em madeira de desenho orgânico, produzidos em série pequena no ateliê em Iporá, Goiás. Cada peça carrega uma trajetória de trabalho manual, respeito à matéria e presença no dia a dia.
           </p>
         </section>
 
@@ -50,9 +44,9 @@ const About = () => {
                 <div className="relative group">
                   <div className="absolute -inset-1.5 bg-gradient-to-r from-tamboril-gold to-tamboril-amber rounded-2xl blur opacity-30 group-hover:opacity-60 transition duration-700" />
                   <div className="relative w-64 h-64 sm:w-80 sm:h-80 rounded-2xl overflow-hidden border border-tamboril-gold/40 shadow-2xl bg-black">
-                    <img 
-                      src={founderPhoto} 
-                      alt="Vinicius Mendes Ribeiro - Fundador da TamborilArt" 
+                    <img
+                      src={founderPhoto}
+                      alt="Vinicius Mendes Ribeiro - Fundador da Tamboril"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
@@ -60,8 +54,8 @@ const About = () => {
 
                 <div className="mt-6 text-center">
                   <h3 className="text-xl font-bold text-tamboril-cream tracking-wide">Vinicius Mendes Ribeiro</h3>
-                  <p className="text-sm text-tamboril-gold font-medium uppercase tracking-wider mt-1">Fundador & Curador Artístico</p>
-                  <p className="text-xs text-tamboril-cream/60 mt-0.5">Iporá — Oeste Goiano, Brasil</p>
+                  <p className="text-sm text-tamboril-gold font-medium uppercase tracking-wider mt-1">Fundador</p>
+                  <p className="text-xs text-tamboril-cream/60 mt-0.5">Iporá — Goiás, Brasil</p>
                 </div>
               </div>
 
@@ -102,14 +96,14 @@ const About = () => {
           </div>
         </section>
 
-        {/* Pillars of Craftsmanship */}
+        {/* Pilares do Ateliê */}
         <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
-              A Nobreza da Matéria-Prima & O Processo Criativo
+            <h2 className="text-3xl sm:text-4xl font-serif font-medium text-foreground">
+              Do desenho à matéria
             </h2>
-            <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
-              Como raízes descartadas e madeiras nativas adormecidas no Cerrado ganham uma segunda vida nas mãos de mestres artesãos.
+            <p className="mt-4 text-muted-foreground max-w-2xl mx-auto font-light">
+              A escolha da madeira, o traço da curva, o corte e o acabamento feitos no ateliê com atenção ao uso cotidiano.
             </p>
           </div>
 
@@ -119,9 +113,9 @@ const About = () => {
                 <div className="w-12 h-12 rounded-xl bg-tamboril-gold/15 text-tamboril-gold flex items-center justify-center">
                   <TreePine className="h-6 w-6" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground">Resgate Ecológico</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  Não desmatamos. Nossas peças nascem de raízes centenárias caídas, troncos resgatados de áreas de manejo sustentável e madeiras nobres raras do bioma Cerrado, com plena rastreabilidade.
+                <h3 className="text-xl font-serif font-medium text-foreground">Respeito à Matéria</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed font-light">
+                  Cada peça começa pela observação do veio, da cor e da estabilidade da madeira para o uso a que se destina.
                 </p>
               </CardContent>
             </Card>
@@ -131,21 +125,21 @@ const About = () => {
                 <div className="w-12 h-12 rounded-xl bg-tamboril-sage/20 text-tamboril-sage flex items-center justify-center">
                   <Award className="h-6 w-6" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground">Alta Marcenaria Autoral</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  Meses de secagem natural, estabilização dos veios e cura. O acabamento é executado com óleos naturais atóxicos e resinas de alta pureza que preservam o toque acetinado e o perfume da madeira.
+                <h3 className="text-xl font-serif font-medium text-foreground">Desenho e Acabamento no Ateliê</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed font-light">
+                  A curva nasce no papel e encontra proporção no corte. Bordas e superfícies são trabalhadas para serem vistas e tocadas no dia a dia.
                 </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 bg-card/60 backdrop-blur shadow-sm hover:shadow-md transition-shadow">
               <CardContent className="p-8 space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-tamboril-earth/20 text-tamboril-earth flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-tamboril-earth/40 text-tamboril-cream flex items-center justify-center">
                   <ShieldCheck className="h-6 w-6" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground">Certificado & Peça Única</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  A natureza não se repete. Cada aparador, mesa ou escultura recebe número de registro individual, datação, identificação botânica da madeira e certificado de autenticidade vitalício.
+                <h3 className="text-xl font-serif font-medium text-foreground">Série Pequena &amp; Atenção ao Detalhe</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed font-light">
+                  Produção enxuta em Iporá, Goiás, com atendimento direto com o ateliê. Vida em cada detalhe não é ornamento: é critério de produção.
                 </p>
               </CardContent>
             </Card>
@@ -155,29 +149,20 @@ const About = () => {
         {/* Commercial CTA Section */}
         <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto text-center">
           <div className="bg-gradient-to-b from-card to-background border border-border/80 rounded-3xl p-8 sm:p-14 shadow-lg space-y-6">
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
-              Leve uma Obra com Alma para o Seu Espaço
+            <h2 className="text-3xl sm:text-4xl font-serif font-medium text-foreground">
+              Conheça a coleção ou converse sobre um projeto
             </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-base sm:text-lg">
-              Explore o catálogo de criações disponíveis a pronta entrega ou solicite uma consultoria direta com nosso ateliê para peças personalizadas sob medida.
+            <p className="text-muted-foreground max-w-2xl mx-auto text-base sm:text-lg font-light">
+              Explore as peças em desenvolvimento para parede, mesa e luz ou fale diretamente com o ateliê sobre projetos sob medida, reparos e restaurações.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 className="bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold px-8 py-6 rounded-full group"
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/catalogo')}
               >
-                Explorar Acervo da Loja
+                Conhecer a coleção
                 <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
-              <Button 
-                size="lg" 
-                variant="outline" 
-                className="border-tamboril-earth/30 hover:border-tamboril-gold text-foreground px-8 py-6 rounded-full"
-                onClick={handleWhatsAppConcierge}
-              >
-                <MessageCircle className="h-4 w-4 mr-2 text-green-600" />
-                Falar com o Concierge
               </Button>
             </div>
           </div>

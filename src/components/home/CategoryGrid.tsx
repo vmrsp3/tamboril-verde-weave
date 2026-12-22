@@ -17,26 +17,26 @@ export const CategoryGrid = () => {
   }
 
   return (
-    <section id="categorias" className="py-24 bg-background border-b border-border/40">
+    <section id="colecao" className="py-20 sm:py-24 bg-background border-b border-border/40 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 pb-6 border-b border-border/40">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 pb-6 border-b border-border/40">
           <div className="max-w-2xl">
-            <span className="text-[11px] uppercase tracking-[0.28em] text-tamboril-gold font-mono font-medium block mb-2">
-              Curadoria & Coleções
+            <span className="text-[11px] uppercase tracking-[0.26em] text-tamboril-gold font-mono font-medium block mb-2">
+              Coleção
             </span>
             <h2 className="text-3xl sm:text-4xl font-serif font-medium text-foreground tracking-tight">
-              Categorias do Ateliê
+              Uma coleção de pequenos gestos.
             </h2>
-            <p className="text-muted-foreground/90 mt-3 text-sm sm:text-base font-light leading-relaxed">
-              Peças autorais esculpidas individualmente a partir de raízes centenárias e madeiras nobres do Cerrado, unindo a força escultórica da natureza à alta marcenaria brasileira.
+            <p className="text-muted-foreground/95 mt-3 text-sm sm:text-base font-light leading-relaxed">
+              Formas orgânicas para organizar a entrada, apoiar o essencial, iluminar um canto e dar presença a uma parede. Peças de pequeno porte, produzidas em série pequena e pensadas para acompanhar a rotina sem perder desenho.
             </p>
           </div>
           <Link
             to="/catalogo"
-            className="mt-6 md:mt-0 inline-flex items-center text-xs uppercase tracking-[0.2em] font-mono text-tamboril-gold hover:text-tamboril-gold-dark transition-colors group"
+            className="mt-6 md:mt-0 inline-flex items-center text-xs uppercase tracking-[0.18em] font-mono text-tamboril-gold hover:text-tamboril-gold-light transition-colors group shrink-0"
           >
-            Ver Acervo Completo
-            <ArrowUpRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            Ver catálogo completo
+            <ArrowUpRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none" />
           </Link>
         </div>
 
@@ -49,14 +49,14 @@ export const CategoryGrid = () => {
               <Link
                 key={category.slug}
                 to={`/catalogo?categoria=${category.slug}`}
-                className="group flex flex-col bg-card rounded-xl border border-border/60 hover:border-tamboril-gold/50 transition-all duration-500 overflow-hidden"
+                className="group flex flex-col bg-card rounded-xl border border-border/60 hover:border-tamboril-gold/50 transition-all duration-500 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
               >
                 {hasImage ? (
                   <div className="relative aspect-[16/11] w-full overflow-hidden bg-tamboril-obsidian">
                     <img
                       src={category.image!}
                       alt={category.name}
-                      className="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                      className="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 group-hover:scale-105 motion-reduce:transform-none transition-all duration-700"
                       loading="lazy"
                     />
 
@@ -88,7 +88,7 @@ export const CategoryGrid = () => {
 
                 <div className="p-6 flex flex-col justify-between flex-grow space-y-3 bg-card">
                   <div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <h3 className="text-lg font-serif font-medium text-foreground group-hover:text-tamboril-gold transition-colors">
                         {category.name}
                       </h3>
@@ -96,7 +96,7 @@ export const CategoryGrid = () => {
                     </div>
 
                     {category.description && (
-                      <p className="text-xs text-muted-foreground/80 line-clamp-2 mt-2 font-sans font-light leading-relaxed">
+                      <p className="text-xs text-muted-foreground/85 line-clamp-2 mt-2 font-sans font-light leading-relaxed">
                         {category.description}
                       </p>
                     )}
@@ -104,9 +104,9 @@ export const CategoryGrid = () => {
 
                   <div className="pt-3 border-t border-border/40 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
                     <span className="uppercase tracking-wider">
-                      {count > 0 ? `${count} ${count === 1 ? 'item' : 'itens'}` : 'Coleção Oficial'}
+                      {count > 0 ? `${count} ${count === 1 ? 'item' : 'itens'}` : 'Ver categoria'}
                     </span>
-                    <span className="text-tamboril-gold/90 group-hover:underline">Explorar Peças →</span>
+                    <span className="text-tamboril-gold/90 group-hover:underline">Explorar peças →</span>
                   </div>
                 </div>
               </Link>

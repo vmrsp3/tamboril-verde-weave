@@ -12,7 +12,7 @@ const NotFound = () => {
     <div className="flex min-h-screen items-center justify-center bg-background text-foreground px-4">
       <div className="text-center max-w-md p-8 rounded-2xl bg-card border border-border/80 shadow-manifesto-gold space-y-4">
         <span className="text-xs uppercase tracking-widest text-tamboril-gold font-semibold">
-          TamborilArt Ateliê
+          Ateliê Tamboril
         </span>
         <h1 className="text-5xl font-serif font-bold text-foreground">404</h1>
         <p className="text-base text-muted-foreground font-light">

@@ -1,31 +1,50 @@
 import { useState, useRef } from 'react';
-import { Menu, X, MessageCircle, ShoppingBag, ChevronDown } from 'lucide-react';
+import { Menu, X, ShoppingBag, ChevronDown } from 'lucide-react';
 import tamborilIcon from '@/assets/tamboril-icon.png';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import { useCategories } from '@/hooks/useCategories';
 import { useStoreManifest } from '@/hooks/useStoreManifest';
 import CategoriesMegaMenu from '@/components/header/CategoriesMegaMenu';
+
+const SECTION_NAV_ITEMS = [
+  { id: 'atelie', label: 'Ateliê' },
+  { id: 'processo', label: 'Processo' },
+  { id: 'sob-medida', label: 'Sob medida' },
+  { id: 'contato', label: 'Contato' },
+] as const;
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isMobileCategoriesOpen, setIsMobileCategoriesOpen] = useState(false);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverOpenedAtRef = useRef<number>(0);
 
   const { itemCount: cartItemCount, toggleCart: handleOpenCart } = useCart();
   const { categories, categoryGroups } = useCategories();
   const { manifest } = useStoreManifest();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const showCartControls = manifest.checkout_mode === 'native_checkout';
   const hasCategoriesNav = categoryGroups.length > 0;
 
-  const handleConcierge = () => {
-    const text = encodeURIComponent('Olá! Gostaria de um atendimento personalizado com o concierge da TamborilArt.');
-    window.open(`https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`, '_blank');
+  const handleSectionNavigate = (sectionId: string) => {
+    setIsCategoriesOpen(false);
+    setIsMenuOpen(false);
+    if (location.pathname === '/') {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+        window.history.replaceState(null, '', `/#${sectionId}`);
+        return;
+      }
+    }
+    navigate(`/#${sectionId}`);
   };
 
   const handleMouseEnterCategories = () => {
@@ -33,7 +52,17 @@ const Header = () => {
       clearTimeout(hoverTimeoutRef.current);
       hoverTimeoutRef.current = null;
     }
+    if (!isCategoriesOpen) {
+      hoverOpenedAtRef.current = Date.now();
+    }
     setIsCategoriesOpen(true);
+  };
+
+  const handleToggleCategoriesClick = () => {
+    if (isCategoriesOpen && Date.now() - hoverOpenedAtRef.current < 350) {
+      return;
+    }
+    setIsCategoriesOpen((prev) => !prev);
   };
 
   const handleMouseLeaveCategories = () => {
@@ -47,56 +76,50 @@ const Header = () => {
       className="fixed top-0 left-0 right-0 z-50 bg-tamboril-obsidian border-b border-border shadow-sm"
       onMouseLeave={handleMouseLeaveCategories}
     >
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Navegação principal">
         <div className="flex justify-between items-center h-20">
           {/* Logo Oficial */}
           <Link
             to="/"
-            className="flex items-center space-x-3 group"
-            onClick={() => setIsCategoriesOpen(false)}
+            className="flex items-center space-x-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold rounded-lg"
+            onClick={() => {
+              setIsCategoriesOpen(false);
+              setIsMenuOpen(false);
+            }}
           >
-            <div className="w-10 h-10 rounded-full border border-tamboril-gold/50 bg-[#252525] overflow-hidden flex items-center justify-center shadow-md group-hover:scale-105 group-hover:border-tamboril-gold transition-all">
+            <div className="w-10 h-10 rounded-full border border-tamboril-gold/50 bg-[#252525] overflow-hidden flex items-center justify-center shadow-md group-hover:scale-105 group-hover:border-tamboril-gold transition-all shrink-0">
               <img
                 src={tamborilIcon}
-                alt="TamborilArt"
+                alt="Tamboril"
+                width={40}
+                height={40}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-2xl font-bold tracking-tight text-foreground font-serif">
-                Tamboril<span className="text-tamboril-gold">Art</span>
+              <span className="text-2xl font-bold tracking-tight text-foreground font-serif leading-none">
+                Tamboril
               </span>
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground -mt-1 font-sans font-medium">
-                Alta Marcenaria & Raízes
+              <span className="text-[10px] uppercase tracking-[0.18em] text-tamboril-gold/90 mt-1 font-sans font-medium">
+                Vida em cada detalhe
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center space-x-7">
-            <Link
-              to="/"
-              onClick={() => setIsCategoriesOpen(false)}
-              className={`text-sm font-medium transition-colors duration-200 relative py-1 ${
-                location.pathname === '/' ? 'text-tamboril-gold font-semibold' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Início
-              {location.pathname === '/' && (
-                <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-tamboril-gold rounded-full" />
-              )}
-            </Link>
-
+          <div className="hidden lg:flex items-center space-x-6">
             <Link
               to="/catalogo"
               onClick={() => setIsCategoriesOpen(false)}
-              className={`text-sm font-medium transition-colors duration-200 relative py-1 ${
-                location.pathname === '/catalogo' && !location.search ? 'text-tamboril-gold font-semibold' : 'text-muted-foreground hover:text-foreground'
+              className={`text-sm font-medium transition-colors duration-200 relative py-2 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold rounded ${
+                location.pathname === '/catalogo' && !location.search
+                  ? 'text-tamboril-gold font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Catálogo de Obras
+              Catálogo
               {location.pathname === '/catalogo' && !location.search && (
-                <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-tamboril-gold rounded-full" />
+                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-tamboril-gold rounded-full" />
               )}
             </Link>
 
@@ -105,8 +128,8 @@ const Header = () => {
                 <button
                   type="button"
                   data-categories-trigger="true"
-                  onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                  className={`flex items-center gap-1.5 text-sm font-medium transition-colors duration-200 py-1 ${
+                  onClick={handleToggleCategoriesClick}
+                  className={`flex items-center gap-1.5 text-sm font-medium transition-colors duration-200 py-2 px-1 relative rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold ${
                     isCategoriesOpen || (location.pathname === '/catalogo' && location.search.includes('categoria'))
                       ? 'text-tamboril-gold font-semibold'
                       : 'text-muted-foreground hover:text-foreground'
@@ -121,61 +144,56 @@ const Header = () => {
                     }`}
                   />
                   {(isCategoriesOpen || (location.pathname === '/catalogo' && location.search.includes('categoria'))) && (
-                    <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-tamboril-gold rounded-full" />
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-tamboril-gold rounded-full" />
                   )}
                 </button>
               </div>
             )}
 
-            <Link
-              to="/sobre"
-              onClick={() => setIsCategoriesOpen(false)}
-              className={`text-sm font-medium transition-colors duration-200 relative py-1 ${
-                location.pathname === '/sobre' ? 'text-tamboril-gold font-semibold' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Sobre o Ateliê & Manifesto
-              {location.pathname === '/sobre' && (
-                <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-tamboril-gold rounded-full" />
-              )}
-            </Link>
-
-            <a
-              href="#contato"
-              onClick={() => setIsCategoriesOpen(false)}
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200 py-1"
-            >
-              Contato
-            </a>
+            {SECTION_NAV_ITEMS.map((item) => {
+              const isActive = location.pathname === '/' && location.hash === `#${item.id}`;
+              return (
+                <a
+                  key={item.id}
+                  href={`/#${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSectionNavigate(item.id);
+                  }}
+                  className={`text-sm font-medium transition-colors duration-200 relative py-2 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold rounded ${
+                    isActive
+                      ? 'text-tamboril-gold font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-tamboril-gold rounded-full" />
+                  )}
+                </a>
+              );
+            })}
           </div>
 
-          {/* Right Actions: Cart & Concierge Button */}
-          <div className="hidden sm:flex items-center space-x-4">
+          {/* Right Actions */}
+          <div className="hidden sm:flex items-center space-x-3">
             {showCartControls && (
               <Button
                 variant="outline"
                 size="icon"
-                className="relative border-border hover:border-tamboril-gold hover:text-tamboril-gold text-foreground w-10 h-10 rounded-full transition-colors"
+                className="relative border-border hover:border-tamboril-gold hover:text-tamboril-gold text-foreground min-w-11 min-h-11 rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-tamboril-gold"
                 onClick={handleOpenCart}
-                title="Sacola de Compras"
+                aria-label="Abrir sacola"
+                title="Sacola de compras"
               >
                 <ShoppingBag className="h-5 w-5" />
                 {cartItemCount > 0 && (
-                  <Badge className="absolute -top-1.5 -right-1.5 w-5 h-5 flex items-center justify-center p-0 text-[11px] font-bold bg-tamboril-gold text-tamboril-obsidian border-2 border-background rounded-full">
+                  <Badge className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center p-0 text-[11px] font-bold bg-tamboril-gold text-tamboril-obsidian border-2 border-background rounded-full">
                     {cartItemCount}
                   </Badge>
                 )}
               </Button>
             )}
-
-            <Button
-              variant="default"
-              className="bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold transition-all duration-300 shadow-sm px-5"
-              onClick={handleConcierge}
-            >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              Concierge
-            </Button>
           </div>
 
           {/* Mobile Right Controls */}
@@ -184,12 +202,13 @@ const Header = () => {
               <Button
                 variant="outline"
                 size="icon"
-                className="relative border-border w-9 h-9 rounded-full"
+                className="relative border-border min-w-11 min-h-11 rounded-full focus-visible:ring-2 focus-visible:ring-tamboril-gold"
                 onClick={handleOpenCart}
+                aria-label="Abrir sacola"
               >
-                <ShoppingBag className="h-4 w-4" />
+                <ShoppingBag className="h-5 w-5" />
                 {cartItemCount > 0 && (
-                  <Badge className="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center p-0 text-[9px] font-bold bg-tamboril-gold text-tamboril-obsidian border border-background rounded-full">
+                  <Badge className="absolute -top-0.5 -right-0.5 w-4 h-4 flex items-center justify-center p-0 text-[9px] font-bold bg-tamboril-gold text-tamboril-obsidian border border-background rounded-full">
                     {cartItemCount}
                   </Badge>
                 )}
@@ -200,7 +219,9 @@ const Header = () => {
               variant="ghost"
               size="icon"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="text-foreground w-9 h-9"
+              className="text-foreground min-w-11 min-h-11 focus-visible:ring-2 focus-visible:ring-tamboril-gold"
+              aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={isMenuOpen}
             >
               {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </Button>
@@ -209,11 +230,11 @@ const Header = () => {
 
         {/* Mobile Navigation Drawer */}
         {isMenuOpen && (
-          <div className="lg:hidden bg-tamboril-obsidian border-b border-border shadow-2xl py-6 px-4 space-y-4 max-h-[80vh] overflow-y-auto">
-            <div className="space-y-2">
+          <div className="lg:hidden bg-tamboril-obsidian border-b border-border shadow-2xl py-6 px-2 space-y-4 max-h-[80vh] overflow-y-auto">
+            <div className="space-y-1">
               <Link
                 to="/"
-                className="block text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
+                className="flex items-center min-h-11 px-3 text-base font-medium text-foreground hover:text-tamboril-gold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
                 onClick={() => setIsMenuOpen(false)}
               >
                 Início
@@ -221,10 +242,10 @@ const Header = () => {
 
               <Link
                 to="/catalogo"
-                className="block text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
+                className="flex items-center min-h-11 px-3 text-base font-medium text-foreground hover:text-tamboril-gold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
                 onClick={() => setIsMenuOpen(false)}
               >
-                Catálogo de Obras
+                Catálogo
               </Link>
 
               {hasCategoriesNav && (
@@ -232,11 +253,10 @@ const Header = () => {
                   <button
                     type="button"
                     onClick={() => setIsMobileCategoriesOpen(!isMobileCategoriesOpen)}
-                    className="w-full flex items-center justify-between text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
+                    className="w-full flex items-center justify-between min-h-11 px-3 text-base font-medium text-foreground hover:text-tamboril-gold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
+                    aria-expanded={isMobileCategoriesOpen}
                   >
-                    <span className="flex items-center gap-2">
-                      <span>Categorias ({categories.length})</span>
-                    </span>
+                    <span>Categorias ({categories.length})</span>
                     <ChevronDown
                       className={`h-4 w-4 text-tamboril-gold transition-transform duration-300 ${
                         isMobileCategoriesOpen ? 'rotate-180' : ''
@@ -245,7 +265,7 @@ const Header = () => {
                   </button>
 
                   {isMobileCategoriesOpen && (
-                    <div className="pt-2 pb-3 space-y-4 pl-2">
+                    <div className="pt-2 pb-3 space-y-4 pl-4">
                       {categoryGroups.map((group, idx) => (
                         <div key={idx} className="space-y-1.5">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-tamboril-gold/90">
@@ -260,7 +280,7 @@ const Header = () => {
                                     setIsMobileCategoriesOpen(false);
                                     setIsMenuOpen(false);
                                   }}
-                                  className="block py-1.5 text-xs text-muted-foreground hover:text-tamboril-gold transition-colors"
+                                  className="block py-2 text-xs text-muted-foreground hover:text-tamboril-gold transition-colors"
                                 >
                                   {cat.name}
                                 </Link>
@@ -272,7 +292,7 @@ const Header = () => {
                                       setIsMobileCategoriesOpen(false);
                                       setIsMenuOpen(false);
                                     }}
-                                    className="block py-1 pl-3 text-[11px] text-muted-foreground/80 hover:text-tamboril-gold transition-colors"
+                                    className="block py-1.5 pl-3 text-[11px] text-muted-foreground/80 hover:text-tamboril-gold transition-colors"
                                   >
                                     — {sub.name}
                                   </Link>
@@ -287,34 +307,38 @@ const Header = () => {
                 </div>
               )}
 
+              {SECTION_NAV_ITEMS.filter((i) => i.id !== 'contato').map((item) => (
+                <a
+                  key={item.id}
+                  href={`/#${item.id}`}
+                  className="flex items-center min-h-11 px-3 text-base font-medium text-foreground hover:text-tamboril-gold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSectionNavigate(item.id);
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
+
               <Link
                 to="/sobre"
-                className="block text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
+                className="flex items-center min-h-11 px-3 text-base font-medium text-muted-foreground hover:text-tamboril-gold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
                 onClick={() => setIsMenuOpen(false)}
               >
-                Sobre o Ateliê & Manifesto
+                Manifesto completo
               </Link>
 
               <a
-                href="#contato"
-                className="block text-base font-medium text-foreground hover:text-tamboril-gold py-2 transition-colors"
-                onClick={() => setIsMenuOpen(false)}
+                href="/#contato"
+                className="flex items-center min-h-11 px-3 text-base font-medium text-foreground hover:text-tamboril-gold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tamboril-gold"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleSectionNavigate('contato');
+                }}
               >
                 Contato
               </a>
-            </div>
-
-            <div className="pt-4 border-t border-border space-y-2">
-              <Button
-                className="w-full bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold"
-                onClick={() => {
-                  setIsMenuOpen(false);
-                  handleConcierge();
-                }}
-              >
-                <MessageCircle className="h-4 w-4 mr-2" />
-                Atendimento Concierge VIP
-              </Button>
             </div>
           </div>
         )}

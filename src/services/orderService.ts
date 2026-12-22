@@ -174,10 +174,10 @@ class OrderService {
 
     const paymentLabel =
       order.paymentMethod === 'pix'
-        ? 'PIX (aguardando cobrança oficial do Concierge)'
+        ? 'PIX (a confirmar com o ateliê)'
         : order.paymentMethod === 'credit_card'
           ? `Cartão de Crédito (${order.installments || 1}x via link seguro)`
-          : 'Acordo com Concierge VIP';
+          : 'Atendimento direto com o ateliê';
 
     const customerLines: string[] = [];
     if (order.customer.fullName) customerLines.push(`Nome: ${order.customer.fullName}`);
@@ -191,7 +191,7 @@ class OrderService {
 
     const customerSection = customerLines.length > 0 ? `*CLIENTE:*\n${customerLines.join('\n')}\n\n` : '';
 
-    return `*TAMBORILART — NOVO PEDIDO EXCLUSIVO*
+    return `*TAMBORIL — NOVO PEDIDO*
 ---------------------------------------
 *Pedido:* ${order.orderNumber}
 *Data:* ${new Date(order.createdAt).toLocaleDateString('pt-BR')}

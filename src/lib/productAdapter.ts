@@ -141,7 +141,7 @@ export function adaptCanonicalProductToStoreProduct(canonical: EncriptaCanonical
     sku: canonical.sku || canonical.id.slice(0, 8).toUpperCase(),
     name: canonical.name,
     slug: canonical.slug,
-    category: canonical.category?.slug || 'acervo',
+    category: canonical.category?.slug || 'colecao',
     price: Number(canonical.price ?? 0),
     originalPrice: compareAt,
     compareAtPrice: compareAt ?? null,

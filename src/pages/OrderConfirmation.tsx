@@ -39,10 +39,7 @@ export const OrderConfirmation = () => {
   const handleOpenWhatsApp = () => {
     if (!order) return;
     const encoded = orderService.generateWhatsAppConciergeMessage(order);
-    window.open(
-      `https://api.whatsapp.com/send/?phone=5564984128963&text=${encoded}&type=phone_number&app_absent=0`,
-      '_blank',
-    );
+    window.open(`https://wa.me/5564984128963?text=${encoded}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -62,7 +59,7 @@ export const OrderConfirmation = () => {
               Parabéns! Sua Obra foi Reservada
             </h1>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              Obrigado por valorizar a alta marcenaria brasileira e o propósito de resgatar raízes centenárias do Cerrado em arte atemporal.
+              Obrigado por escolher o trabalho do ateliê Tamboril em Iporá, Goiás.
             </p>
           </div>
 
@@ -78,7 +75,7 @@ export const OrderConfirmation = () => {
                 <span className="text-xs text-muted-foreground">Status Atual</span>
                 <p className="text-sm font-semibold text-emerald-400">
                   {order?.paymentMethod === 'concierge_whatsapp'
-                    ? 'Aguardando Contato do Concierge'
+                    ? 'Aguardando contato pelo WhatsApp'
                     : 'Pagamento em Processamento'}
                 </p>
               </div>
@@ -90,10 +87,10 @@ export const OrderConfirmation = () => {
                   <div className="flex items-center gap-2 text-tamboril-gold font-serif font-bold text-sm">
                     <MessageCircle className="h-4 w-4" />
                     {order.paymentMethod === 'pix'
-                      ? 'Cobrança Oficial PIX via Concierge'
+                      ? 'Cobrança PIX pelo ateliê'
                       : order.paymentMethod === 'credit_card'
-                        ? 'Link Seguro de Pagamento Parcelado'
-                        : 'Atendimento Concierge em Andamento'}
+                        ? 'Link seguro de pagamento'
+                        : 'Atendimento direto com o ateliê'}
                   </div>
                   <span className="text-emerald-400 font-mono text-xs font-bold">
                     Total: {formatStoreCurrency(order.total, order.currency || 'BRL')}
@@ -101,17 +98,17 @@ export const OrderConfirmation = () => {
                 </div>
                 <p className="text-xs text-tamboril-cream/80 leading-relaxed font-light">
                   {order.paymentMethod === 'pix'
-                    ? 'Para sua segurança, o código PIX oficial e dinâmico desta reserva é emitido diretamente pelo nosso atendimento após a conferência de disponibilidade e frete.'
+                    ? 'Os dados PIX para este pedido são confirmados diretamente pelo ateliê após conferência de disponibilidade e envio.'
                     : order.paymentMethod === 'credit_card'
-                      ? `Para proteger seus dados bancários, o link oficial de pagamento em até ${order.installments || 1}x será enviado diretamente pelo Concierge TamborilArt.`
-                      : 'Os detalhes da sua reserva foram registrados. Clique abaixo para conversar com nosso ateliê e confirmar a entrega.'}
+                      ? `Para proteger seus dados bancários, o link de pagamento (${order.installments || 1}x) será enviado diretamente pelo ateliê Tamboril.`
+                      : 'Os detalhes do pedido foram registrados. Clique abaixo para conversar com o ateliê e confirmar envio e pagamento.'}
                 </p>
                 <Button
                   className="w-full bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-bold text-xs shadow-sm"
                   onClick={handleOpenWhatsApp}
                 >
                   <MessageCircle className="mr-2 h-4 w-4" />
-                  Abrir WhatsApp do Concierge da TamborilArt
+                  Falar com o ateliê no WhatsApp
                 </Button>
               </div>
             )}
@@ -123,9 +120,9 @@ export const OrderConfirmation = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-background border border-border/80 space-y-1">
                   <ShieldCheck className="h-4 w-4 text-tamboril-gold mb-1" />
-                  <p className="font-bold text-foreground">1. Certificado Físico</p>
+                  <p className="font-bold text-foreground">1. Conferência</p>
                   <p className="text-[11px] text-muted-foreground font-light">
-                    Emissão e assinatura manual com lacre de cera.
+                    Alinhamento direto de disponibilidade e prazo.
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-background border border-border/80 space-y-1">

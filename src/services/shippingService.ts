@@ -77,7 +77,7 @@ class ShippingService {
       case '2':
       case '3':
         baseRate = 360;
-        carrierName = 'Braspress Mobiliário Premium';
+        carrierName = 'Transportadora Sudeste Cargas';
         daysMin = 6;
         daysMax = 11;
         break;

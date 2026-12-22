@@ -28,6 +28,7 @@ import { EncriptaProductVariant } from '@/types/encripta';
 import { Product } from '@/types/product';
 import { ShippingQuote } from '@/types/cart';
 import { useCart } from '@/hooks/useCart';
+import { buildWhatsAppUrl } from '@/lib/utils';
 
 export const ProductDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -119,7 +120,7 @@ export const ProductDetail = () => {
   useEffect(() => {
     if (!product) return;
 
-    document.title = `${product.name} | TamborilArt`;
+    document.title = `${product.name} | Tamboril`;
 
     const scriptId = 'tamboril-product-jsonld';
     let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
@@ -146,7 +147,7 @@ export const ProductDetail = () => {
       gtin: activeGtin || undefined,
       brand: {
         '@type': 'Brand',
-        name: product.brand || 'TamborilArt',
+        name: product.brand || 'Tamboril',
       },
       ...(uniqueImages.length > 0 ? { image: uniqueImages } : {}),
       offers: {
@@ -219,15 +220,12 @@ export const ProductDetail = () => {
     }
   };
 
-  const handleConciergeWhatsApp = () => {
+  const handleAtelierWhatsApp = () => {
     if (!product) return;
     const variantSuffix = selectedVariant ? ` — Opção: ${selectedVariant.title}` : '';
     const refCode = activeSku || product.serialNumber || product.id;
-    const msg = `Olá! Tenho interesse na obra "${product.name}${variantSuffix}" (${refCode}). Gostaria de mais detalhes sobre transporte, autenticidade e aquisição.`;
-    window.open(
-      `https://api.whatsapp.com/send/?phone=5564984128963&text=${encodeURIComponent(msg)}&type=phone_number&app_absent=0`,
-      '_blank',
-    );
+    const msg = `Olá! Tenho interesse na peça "${product.name}${variantSuffix}" (${refCode}). Gostaria de mais detalhes com o ateliê.`;
+    window.open(buildWhatsAppUrl(msg), '_blank', 'noopener,noreferrer');
   };
 
   if (loading) {
@@ -259,9 +257,9 @@ export const ProductDetail = () => {
           <div className="w-16 h-16 rounded-full bg-tamboril-gold/15 text-tamboril-gold flex items-center justify-center mx-auto">
             <RotateCcw className="h-8 w-8" />
           </div>
-          <h1 className="text-3xl font-serif font-bold text-foreground">Obra não encontrada</h1>
+          <h1 className="text-3xl font-serif font-bold text-foreground">Peça não encontrada</h1>
           <p className="text-muted-foreground text-sm max-w-md mx-auto">
-            A peça solicitada pode ter sido adquirida por outro colecionador ou o endereço está incorreto.
+            A peça solicitada não está disponível no momento ou o endereço está incorreto.
           </p>
           <Button asChild className="bg-tamboril-gold text-tamboril-obsidian font-semibold">
             <Link to="/catalogo">
@@ -377,10 +375,7 @@ export const ProductDetail = () => {
                     {product.storytelling}
                   </p>
                   <div className="pt-2 flex items-center justify-between text-[11px] text-tamboril-cream/60 border-t border-border/60">
-                    <span>Ateliê TamborilArt • Iporá-GO</span>
-                    {product.hasCertificate && (
-                      <span className="text-tamboril-gold font-medium">Certificado Físico Incluso</span>
-                    )}
+                    <span>Ateliê Tamboril · Iporá — GO</span>
                   </div>
                 </div>
               )}
@@ -508,7 +503,7 @@ export const ProductDetail = () => {
 
                   {manifest.checkout_mode === 'catalog_only' && (
                     <div className="p-3 rounded-xl bg-background border border-border/80 text-xs text-muted-foreground text-center">
-                      Peça em modo exposição. Consulte nosso concierge para disponibilidade sob encomenda.
+                      Consulte o ateliê pelo WhatsApp para confirmar disponibilidade e detalhes desta peça.
                     </div>
                   )}
 
@@ -520,12 +515,12 @@ export const ProductDetail = () => {
                         ? 'w-full bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-bold h-12'
                         : 'w-full border-tamboril-gold/40 hover:border-tamboril-gold text-foreground hover:text-tamboril-gold font-semibold h-12'
                     }
-                    onClick={handleConciergeWhatsApp}
+                    onClick={handleAtelierWhatsApp}
                   >
                     <MessageCircle className="mr-2 h-5 w-5" />
                     {manifest.checkout_mode === 'whatsapp_quote'
-                      ? 'Solicitar Orçamento no WhatsApp'
-                      : 'Atendimento Concierge VIP (WhatsApp)'}
+                      ? 'Consultar peça no WhatsApp'
+                      : 'Falar com o ateliê (WhatsApp)'}
                   </Button>
                 </div>
               </div>
@@ -651,8 +646,8 @@ export const ProductDetail = () => {
                   ))}
                   {product.hasCertificate && (
                     <div className="py-2.5 flex justify-between">
-                      <dt className="text-muted-foreground">Certificação</dt>
-                      <dd className="font-medium text-emerald-400 text-right">Certificado Físico Numerado</dd>
+                      <dt className="text-muted-foreground">Observação</dt>
+                      <dd className="font-medium text-foreground text-right">Confirmar com o ateliê</dd>
                     </div>
                   )}
                 </dl>
@@ -665,14 +660,14 @@ export const ProductDetail = () => {
               <div className="flex justify-between items-end mb-10">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-tamboril-gold font-semibold">
-                    Curadoria Complementar
+                    Coleção
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-serif font-bold text-foreground mt-1">
-                    Outras Obras em Madeira Maciça
+                    Outras peças do catálogo
                   </h2>
                 </div>
                 <Link to="/catalogo" className="text-xs font-semibold text-tamboril-gold hover:underline">
-                  Ver todo o acervo
+                  Ver catálogo
                 </Link>
               </div>
 

@@ -172,8 +172,8 @@ export const Checkout = () => {
 
       if (paymentMethod === 'concierge_whatsapp') {
         const encoded = orderService.generateWhatsAppConciergeMessage(createdOrder);
-        const url = `https://api.whatsapp.com/send/?phone=5564984128963&text=${encoded}&type=phone_number&app_absent=0`;
-        window.open(url, '_blank');
+        const url = `https://wa.me/5564984128963?text=${encoded}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
 
       clearCart();
@@ -196,12 +196,12 @@ export const Checkout = () => {
           </div>
           <h1 className="text-3xl font-serif font-bold text-foreground">Sua sacola está vazia</h1>
           <p className="text-muted-foreground text-sm max-w-md mx-auto">
-            Para finalizar um pedido, selecione ao menos uma obra em nosso acervo autoral.
+            Para finalizar um pedido, selecione ao menos uma peça da coleção.
           </p>
           <Button asChild className="bg-tamboril-gold text-tamboril-obsidian font-semibold">
             <Link to="/catalogo">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Explorar Catálogo de Obras
+              Voltar ao catálogo
             </Link>
           </Button>
         </main>
@@ -256,10 +256,10 @@ export const Checkout = () => {
                     <span className="w-6 h-6 rounded-full bg-tamboril-gold/20 text-tamboril-gold text-xs flex items-center justify-center font-sans font-bold">
                       1
                     </span>
-                    Dados do Comprador / Colecionador
+                    Dados do Comprador
                   </h2>
                   <p className="text-xs text-muted-foreground font-light">
-                    Necessários para emissão da nota fiscal, apólice de transporte e certificado de autenticidade.
+                    Necessários para registro do pedido e combinação de envio com o ateliê.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -473,14 +473,14 @@ export const Checkout = () => {
                         <div className="flex items-center gap-2">
                           <MessageCircle className="h-4 w-4 text-emerald-400" />
                           <span className="font-bold text-sm text-foreground">
-                            Fechamento Assistido por Concierge VIP (WhatsApp)
+                            Atendimento direto pelo WhatsApp
                           </span>
                           <Badge className="bg-tamboril-gold text-tamboril-obsidian text-[10px] font-bold">
                             Recomendado
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground leading-relaxed font-light">
-                          Converse diretamente com o artesão ou concierge da TamborilArt. Alinhe detalhes de entrega personalizada, agendamento de transporte e confirme seu pagamento com total segurança.
+                          Converse diretamente com o ateliê Tamboril para confirmar detalhes da peça, prazo, envio e pagamento.
                         </p>
                       </div>
                     </label>
@@ -548,7 +548,7 @@ export const Checkout = () => {
                       <div className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed bg-card border border-tamboril-gold/25 rounded-lg p-3">
                         <Lock className="h-4 w-4 text-tamboril-gold shrink-0 mt-0.5" />
                         <span>
-                          Por segurança, nenhum dado de cartão é digitado neste formulário. Após confirmar a reserva, nosso Concierge enviará o link oficial de pagamento protegido em ambiente bancário.
+                          Por segurança, nenhum dado de cartão é digitado neste formulário. Após confirmar o pedido, o ateliê envia o link oficial de pagamento.
                         </span>
                       </div>
                       <div>
@@ -707,7 +707,7 @@ export const Checkout = () => {
                     ) : paymentMethod === 'concierge_whatsapp' ? (
                       <>
                         <MessageCircle className="mr-2 h-5 w-5" />
-                        Finalizar Pedido com Concierge
+                        Finalizar pelo WhatsApp
                       </>
                     ) : (
                       <>
@@ -720,10 +720,10 @@ export const Checkout = () => {
                   <div className="p-4 rounded-xl bg-tamboril-obsidian text-tamboril-cream border border-tamboril-gold/30 text-xs space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold text-tamboril-gold">
                       <ShieldCheck className="h-4 w-4" />
-                      Garantia TamborilArt
+                      Atendimento direto Tamboril
                     </div>
                     <p className="text-[11px] text-tamboril-cream/70 leading-relaxed font-light">
-                      Sua compra acompanha Certificado de Autenticidade assinado pelo artesão e seguro total de carga fracionada até a sua residência.
+                      Cada pedido é conferido diretamente pelo ateliê em Iporá, GO. Condições de envio e prazo são confirmadas antes do pagamento.
                     </p>
                   </div>
                 </div>

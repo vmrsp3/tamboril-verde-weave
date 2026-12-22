@@ -7,6 +7,7 @@ import { getFeaturedProducts } from '@/services/productService';
 import { formatStoreCurrency } from '@/lib/productAdapter';
 import { useStoreManifest } from '@/hooks/useStoreManifest';
 import { Product } from '@/types/product';
+import { buildWhatsAppUrl } from '@/lib/utils';
 
 export const FeaturedProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
@@ -21,26 +22,26 @@ export const FeaturedProducts = () => {
   }, []);
 
   return (
-    <section id="destaques" className="py-24 bg-background border-b border-border/40">
+    <section id="destaques" className="py-20 sm:py-24 bg-background border-b border-border/40 scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 pb-6 border-b border-border/40">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 pb-6 border-b border-border/40">
           <div className="max-w-2xl">
-            <span className="text-[11px] uppercase tracking-[0.28em] text-tamboril-gold font-mono font-medium block mb-2">
-              Acervo de Colecionador • Edição Limitada
+            <span className="text-[11px] uppercase tracking-[0.26em] text-tamboril-gold font-mono font-medium block mb-2">
+              Catálogo Tamboril · Série pequena
             </span>
             <h2 className="text-3xl sm:text-4xl font-serif font-medium text-foreground tracking-tight">
-              Obras em Exposição
+              Peças em destaque
             </h2>
-            <p className="text-muted-foreground/90 mt-3 text-sm sm:text-base font-light leading-relaxed">
-              Cada exemplar é esculpido individualmente a partir de raízes e troncos centenários resgatados do Cerrado, respeitando a morfologia orgânica e os veios naturais da madeira.
+            <p className="text-muted-foreground/95 mt-3 text-sm sm:text-base font-light leading-relaxed">
+              Objetos de parede, mesa e luz produzidos no ateliê em Iporá, com desenho orgânico e acabamento cuidadoso para compor a casa.
             </p>
           </div>
           <Link
             to="/catalogo"
-            className="mt-6 md:mt-0 inline-flex items-center text-xs uppercase tracking-[0.2em] font-mono text-tamboril-gold hover:text-tamboril-gold-dark transition-colors group"
+            className="mt-6 md:mt-0 inline-flex items-center text-xs uppercase tracking-[0.18em] font-mono text-tamboril-gold hover:text-tamboril-gold-light transition-colors group shrink-0"
           >
-            Ver Catálogo Geral
-            <ArrowRight className="ml-2 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+            Ver catálogo completo
+            <ArrowRight className="ml-2 h-3.5 w-3.5 transition-transform group-hover:translate-x-1 motion-reduce:transform-none" />
           </Link>
         </div>
 
@@ -58,26 +59,24 @@ export const FeaturedProducts = () => {
         ) : products.length === 0 ? (
           <div className="border border-dashed border-tamboril-gold/30 bg-card/60 rounded-2xl p-12 text-center space-y-4">
             <h3 className="text-2xl font-serif font-medium text-foreground">
-              Acervo em atualização
+              Catálogo em atualização
             </h3>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto font-light leading-relaxed">
-              No momento não há peças publicadas nesta vitrine. Nossa curadoria está preparando novos exemplares — fale com o concierge para consultar disponibilidade imediata ou encomendas sob medida.
+              No momento não há peças publicadas nesta vitrine. Fale com o ateliê pelo WhatsApp para consultar disponibilidade ou encomendas sob medida.
             </p>
             <Button
+              asChild
               variant="outline"
               className="border-tamboril-gold/60 text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-obsidian font-semibold text-xs"
-              onClick={() => {
-                const text = encodeURIComponent(
-                  'Olá! Gostaria de consultar a disponibilidade de peças no acervo da TamborilArt.',
-                );
-                window.open(
-                  `https://api.whatsapp.com/send/?phone=5564984128963&text=${text}&type=phone_number&app_absent=0`,
-                  '_blank',
-                );
-              }}
             >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              Consultar Concierge no WhatsApp
+              <a
+                href={buildWhatsAppUrl('Olá! Gostaria de consultar a disponibilidade de peças no catálogo da Tamboril.')}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="h-4 w-4 mr-2" />
+                Falar com o ateliê no WhatsApp
+              </a>
             </Button>
           </div>
         ) : (
@@ -111,7 +110,7 @@ export const FeaturedProducts = () => {
                         className={`w-full h-full object-cover transition-all duration-700 ${
                           isOutOfStock
                             ? 'grayscale opacity-70'
-                            : 'grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105'
+                            : 'grayscale-[15%] group-hover:grayscale-0 group-hover:scale-105 motion-reduce:transform-none'
                         }`}
                         loading="lazy"
                       />
@@ -120,11 +119,9 @@ export const FeaturedProducts = () => {
                     )}
 
                     <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
-                      {product.isUnique && (
-                        <span className="px-2.5 py-1 rounded bg-black/75 backdrop-blur-md text-[10px] font-mono uppercase tracking-widest text-tamboril-gold border border-tamboril-gold/30">
-                          Exemplar Único
-                        </span>
-                      )}
+                      <span className="px-2.5 py-1 rounded bg-black/75 backdrop-blur-md text-[10px] font-mono uppercase tracking-widest text-tamboril-gold border border-tamboril-gold/30">
+                        {product.isUnique ? 'Exemplar Único' : 'Série pequena'}
+                      </span>
                       {isOutOfStock && (
                         <span className="px-2.5 py-1 rounded bg-red-950/90 backdrop-blur-md text-[10px] font-mono uppercase tracking-widest text-red-200 border border-red-700/60">
                           Esgotado
@@ -141,10 +138,10 @@ export const FeaturedProducts = () => {
 
                   <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground uppercase tracking-wider mb-2 gap-2">
                         <span className="text-tamboril-gold font-medium truncate max-w-[60%]">{metaLabel}</span>
                         {hasDims && (
-                          <span>
+                          <span className="shrink-0">
                             {product.dimensions.length} × {product.dimensions.width} × {product.dimensions.height} cm
                           </span>
                         )}
@@ -156,7 +153,7 @@ export const FeaturedProducts = () => {
                         </h3>
                       </Link>
 
-                      <p className="text-xs text-muted-foreground/80 line-clamp-2 mt-2 font-sans font-light leading-relaxed">
+                      <p className="text-xs text-muted-foreground/85 line-clamp-2 mt-2 font-sans font-light leading-relaxed">
                         {product.description}
                       </p>
                     </div>
@@ -168,7 +165,7 @@ export const FeaturedProducts = () => {
                             De {formatStoreCurrency(compareAt, currency, locale)}
                           </p>
                         )}
-                        <div className="flex items-baseline gap-2">
+                        <div className="flex items-baseline gap-2 flex-wrap">
                           <span className="text-xl font-mono font-medium text-foreground tracking-tight">
                             {formatStoreCurrency(pixPrice, currency, locale)}
                           </span>
@@ -190,19 +187,19 @@ export const FeaturedProducts = () => {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="w-full text-xs font-mono uppercase tracking-wider border-border/80 hover:border-tamboril-gold text-foreground rounded-lg"
+                          className="w-full min-h-10 text-xs font-mono uppercase tracking-wider border-border/80 hover:border-tamboril-gold text-foreground rounded-lg"
                           asChild
                         >
-                          <Link to={`/produto/${product.slug}`}>Ficha Técnica</Link>
+                          <Link to={`/produto/${product.slug}`}>Ficha técnica</Link>
                         </Button>
                         <Button
                           size="sm"
                           disabled={isOutOfStock}
-                          className="w-full text-xs font-mono uppercase tracking-wider bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold rounded-lg shadow-sm"
+                          className="w-full min-h-10 text-xs font-mono uppercase tracking-wider bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold rounded-lg shadow-sm"
                           asChild
                         >
                           <Link to={`/produto/${product.slug}`}>
-                            {isOutOfStock ? 'Indisponível' : 'Adquirir Peça'}
+                            {isOutOfStock ? 'Indisponível' : 'Comprar peça'}
                           </Link>
                         </Button>
                       </div>

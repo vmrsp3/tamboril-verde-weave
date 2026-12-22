@@ -105,7 +105,7 @@ export const CartSheet = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-[60] overflow-hidden">
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={closeCart}
@@ -138,7 +138,7 @@ export const CartSheet = () => {
                 </div>
                 <h3 className="text-lg font-serif font-semibold text-foreground">Sua sacola está vazia</h3>
                 <p className="text-xs text-muted-foreground max-w-xs">
-                  Nenhuma obra autoral foi adicionada ainda. Explore nosso acervo de peças únicas em madeira maciça.
+                  Nenhuma peça foi adicionada ainda. Explore a coleção do ateliê Tamboril.
                 </p>
                 <Button
                   className="bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold"
@@ -147,7 +147,7 @@ export const CartSheet = () => {
                     navigate('/catalogo');
                   }}
                 >
-                  Explorar Acervo
+                  Ver coleção
                 </Button>
               </div>
             ) : (
@@ -375,7 +375,7 @@ export const CartSheet = () => {
 
                 <p className="text-[10px] text-center text-muted-foreground flex items-center justify-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-tamboril-gold" />
-                  Certificado de autenticidade e gradil de segurança inclusos.
+                  Embalagem cuidadosa e atendimento direto com o ateliê.
                 </p>
               </div>
             </div>

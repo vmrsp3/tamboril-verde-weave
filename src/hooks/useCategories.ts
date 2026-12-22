@@ -47,8 +47,8 @@ export function useCategories() {
     if (categories.length <= 4) {
       return [
         {
-          title: 'Coleções Oficiais',
-          description: 'Curadoria integrada ao Sistema Encripta',
+          title: 'Coleção Tamboril',
+          description: 'Categorias integradas ao catálogo',
           categories: categories.map((c) => ({
             slug: c.slug,
             name: c.name,
@@ -68,7 +68,7 @@ export function useCategories() {
     for (let i = 0; i < categories.length; i += chunkSize) {
       const slice = categories.slice(i, i + chunkSize);
       groups.push({
-        title: groups.length === 0 ? 'Acervo Principal' : `Curadoria ${groups.length + 1}`,
+        title: groups.length === 0 ? 'Coleção Principal' : `Categorias ${groups.length + 1}`,
         description: 'Peças disponíveis no catálogo integrado',
         categories: slice.map((c) => ({
           slug: c.slug,

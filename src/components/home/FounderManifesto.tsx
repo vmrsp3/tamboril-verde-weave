@@ -1,70 +1,89 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Quote } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import founderPhoto from '@/assets/founder-photo.jpg';
+import atelierOverviewPhoto from '@/assets/atelie/03-vista-geral.jpg';
 
 export const FounderManifesto = () => {
   return (
-    <section className="py-28 bg-tamboril-obsidian text-white relative overflow-hidden border-b border-border/40">
+    <section
+      id="atelie"
+      className="py-20 sm:py-24 bg-tamboril-obsidian text-foreground relative overflow-hidden border-b border-border/40 scroll-mt-20"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Founder Portrait Column - Museum Framing */}
+          {/* Foto real do ateliê */}
           <div className="lg:col-span-5 flex justify-center">
             <div className="relative max-w-sm sm:max-w-md w-full">
-              <div className="relative rounded-2xl overflow-hidden border border-border/60 bg-tamboril-obsidian shadow-2xl">
+              <div className="relative rounded-2xl overflow-hidden border border-border/60 bg-card shadow-2xl">
                 <img
-                  src={founderPhoto}
-                  alt="Fundador da TamborilArt em seu ateliê"
-                  className="w-full h-auto object-cover grayscale contrast-125 brightness-95 hover:grayscale-0 transition-all duration-700"
+                  src={atelierOverviewPhoto}
+                  alt="Vista geral do ateliê Tamboril com bancadas de trabalho e iluminação pendente em Iporá"
+                  width={866}
+                  height={1024}
                   loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
                 />
-                <div className="p-4 bg-card/90 border-t border-border/40 flex items-center justify-between text-xs font-mono">
-                  <span className="font-medium text-foreground tracking-wide">Mestre Artesão & Fundador</span>
+                <div className="p-4 bg-card/95 border-t border-border/40 flex items-center justify-between text-xs font-mono">
+                  <span className="font-medium text-foreground tracking-wide">Ateliê Tamboril</span>
                   <span className="text-tamboril-gold">Iporá — GO</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Text & Manifesto Column */}
+          {/* Manifesto curto (4.4) + Sobre o ateliê (4.8) */}
           <div className="lg:col-span-7 space-y-8">
-            <div className="space-y-3">
-              <span className="text-[11px] uppercase tracking-[0.28em] text-tamboril-gold font-mono font-medium block">
-                Manifesto de Origem
+            <div className="space-y-4">
+              <span className="text-[11px] uppercase tracking-[0.26em] text-tamboril-gold font-mono font-medium block">
+                A Tamboril
               </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-medium text-white leading-tight tracking-tight">
-                Uma Jornada de Resiliência & Autoria
+              <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-serif font-medium text-foreground leading-tight tracking-tight">
+                Nem objeto comum. Nem peça distante.
               </h2>
+
+              <div className="space-y-4 text-base text-muted-foreground font-sans font-light leading-relaxed max-w-2xl">
+                <p>
+                  A Tamboril ocupa o intervalo entre o produto sem identidade e a peça feita apenas para ser admirada. Aqui, a curva desenha, o vazio alivia e a função permanece.
+                </p>
+                <p>
+                  Cada objeto nasce no ateliê, em série pequena, com atenção ao veio, à borda e ao modo como a peça encontra a parede, a mesa e a luz da casa.
+                </p>
+              </div>
+
+              <div className="pl-5 border-l-2 border-tamboril-gold/60 py-1">
+                <p className="text-base sm:text-lg font-serif text-foreground leading-snug">
+                  Vida em cada detalhe não é ornamento. É critério de produção.
+                </p>
+              </div>
             </div>
 
-            <div className="relative pl-6 border-l-2 border-tamboril-gold/50 space-y-4">
-              <Quote className="h-6 w-6 text-tamboril-gold/60 absolute -top-3 -left-3.5 bg-tamboril-obsidian" />
-              <p className="text-lg sm:text-xl font-serif italic text-gray-200 leading-relaxed font-normal">
-                "A Tamboril não é apenas um ateliê. Ela é a expressão de uma caminhada de luta, de aprendizado e de reverência à terra. Cada peça esculpida carrega esse propósito: devolver dignidade ao que a natureza criou ao longo de séculos."
-              </p>
-              <p className="text-sm text-gray-400 font-sans font-light leading-relaxed">
-                Assim como as raízes esquecidas sob a terra do Cerrado ganham um novo ciclo de nobreza pelas mãos do artesão, acreditamos que a verdadeira beleza reside na singularidade e na preservação da memória viva da madeira.
+            {/* Bloco curto Sobre o ateliê (4.8) */}
+            <div className="pt-6 border-t border-border/50 space-y-3 max-w-2xl">
+              <h3 className="text-xl sm:text-2xl font-serif font-medium text-foreground tracking-tight">
+                Um ateliê em Iporá, uma linguagem própria.
+              </h3>
+              <p className="text-sm sm:text-base text-muted-foreground font-sans font-light leading-relaxed">
+                A Tamboril nasce do encontro entre desenho, madeira e metal. No ateliê, objetos de pequeno porte, projetos sob medida, reparos e restaurações compartilham o mesmo critério: forma bem resolvida, matéria respeitada e acabamento feito para durar no uso.
               </p>
             </div>
 
-            <div className="pt-4 flex flex-col sm:flex-row gap-4">
+            <div className="pt-2 flex flex-col sm:flex-row gap-4">
               <Button
                 asChild
-                className="bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold px-7 rounded-lg text-xs font-mono uppercase tracking-wider transition-all"
+                className="bg-tamboril-gold hover:bg-tamboril-gold-dark text-tamboril-obsidian font-semibold px-7 min-h-11 rounded-lg text-xs font-mono uppercase tracking-wider transition-all focus-visible:ring-2 focus-visible:ring-tamboril-gold"
               >
                 <Link to="/sobre">
-                  Conhecer o Manifesto Completo
+                  Conheça o manifesto completo
                   <ArrowRight className="ml-2 h-3.5 w-3.5" />
                 </Link>
               </Button>
               <Button
-                variant="outline"
                 asChild
-                className="border-border text-foreground hover:text-white hover:border-tamboril-gold bg-transparent rounded-lg text-xs font-mono uppercase tracking-wider"
+                variant="outline"
+                className="border-border text-foreground hover:text-tamboril-gold hover:border-tamboril-gold bg-transparent min-h-11 rounded-lg text-xs font-mono uppercase tracking-wider focus-visible:ring-2 focus-visible:ring-tamboril-gold"
               >
-                <Link to="/catalogo">
-                  Explorar o Acervo
-                </Link>
+                <Link to="/catalogo">Conhecer a coleção</Link>
               </Button>
             </div>
           </div>

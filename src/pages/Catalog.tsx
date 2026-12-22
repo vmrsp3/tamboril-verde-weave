@@ -128,7 +128,7 @@ export const Catalog = () => {
                 Início
               </Link>
               <ChevronRight className="h-3 w-3" />
-              <span className="text-foreground font-medium">Catálogo de Obras</span>
+              <span className="text-foreground font-medium">Catálogo</span>
               {selectedCategory !== 'todas' && (
                 <>
                   <ChevronRight className="h-3 w-3" />
@@ -142,15 +142,15 @@ export const Catalog = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <span className="text-xs uppercase tracking-widest text-tamboril-gold font-semibold">
-                  {activeCategoryData ? activeCategoryData.tagline : 'Linhas de Pequeno & Médio Porte'}
+                  {activeCategoryData ? activeCategoryData.tagline : 'Coleção Tamboril'}
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-serif font-bold text-foreground mt-1">
-                  {activeCategoryData ? activeCategoryData.name : 'Acervo Autoral em Madeira Maciça'}
+                  {activeCategoryData ? activeCategoryData.name : 'Objetos em madeira'}
                 </h1>
                 <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
                   {activeCategoryData
                     ? activeCategoryData.description
-                    : 'Explore peças únicas e decorativas de pequeno a médio porte lapidadas a partir de raízes e madeiras nobres do Cerrado.'}
+                    : 'Objetos em madeira de desenho orgânico, produzidos em série pequena no ateliê Tamboril, em Iporá.'}
                 </p>
               </div>
 
@@ -179,7 +179,7 @@ export const Catalog = () => {
               <div className="flex items-center justify-between pb-4 border-b border-border">
                 <div className="flex items-center gap-2 font-serif font-bold text-base text-foreground">
                   <SlidersHorizontal className="h-4 w-4 text-tamboril-gold" />
-                  Filtros de Curadoria
+                  Filtros
                 </div>
                 {hasActiveFilters && (
                   <button
