@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -22,8 +22,10 @@ import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { useCart } from '@/hooks/useCart';
 import { useStoreManifest } from '@/hooks/useStoreManifest';
 import { formatStoreCurrency } from '@/lib/productAdapter';
+import { normalizeWeightKg } from '@/lib/shippingDimensions';
 import { orderService } from '@/services/orderService';
 import { calculateShipping } from '@/services/shippingService';
+import { ShippingQuote } from '@/types/cart';
 import { CreateOrderDTO, PaymentMethod } from '@/types/order';
 
 export const Checkout = () => {
@@ -59,6 +61,8 @@ export const Checkout = () => {
   const [city, setCity] = useState('');
   const [state, setState] = useState('GO');
   const [calculatingFreight, setCalculatingFreight] = useState(false);
+  const [availableQuotes, setAvailableQuotes] = useState<ShippingQuote[]>([]);
+  const lastQuotedCepRef = useRef<string>('');
 
   const [couponCode, setCouponCode] = useState('');
   const [validatingCoupon, setValidatingCoupon] = useState(false);
@@ -75,9 +79,43 @@ export const Checkout = () => {
   const finalTotal = paymentMethod === 'pix' ? totalPix : total;
 
   const totalWeightKg = items.reduce(
-    (sum, i) => sum + (i.dimensions?.weight || i.product.weightKg || 1) * i.quantity,
+    (sum, i) =>
+      sum +
+      normalizeWeightKg(i.dimensions || i.product.canonicalDimensions, i.product.weightKg || 1) *
+        i.quantity,
     0,
   );
+
+  const runShippingQuote = async (cleanZip: string) => {
+    setCalculatingFreight(true);
+    setErrorMessage(null);
+    try {
+      const quotes = await calculateShipping(cleanZip, Math.max(0.1, totalWeightKg), {
+        originZip: manifest.shipping_origin_zip,
+        items,
+      });
+      setAvailableQuotes(quotes);
+      lastQuotedCepRef.current = cleanZip;
+      if (quotes.length > 0) {
+        const preserved = shippingQuote
+          ? quotes.find((q) => q.serviceId === shippingQuote.serviceId)
+          : undefined;
+        setShippingQuote(preserved || quotes[0]);
+      }
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Falha ao calcular frete.');
+    } finally {
+      setCalculatingFreight(false);
+    }
+  };
+
+  useEffect(() => {
+    const cleanZip = cep.replace(/\D/g, '');
+    if (cleanZip.length === 8 && cleanZip !== lastQuotedCepRef.current && items.length > 0) {
+      void runShippingQuote(cleanZip);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cep, items.length]);
 
   const handleRecalculateShipping = async () => {
     const cleanZip = cep.replace(/\D/g, '');
@@ -85,21 +123,7 @@ export const Checkout = () => {
       setErrorMessage('Informe um CEP válido com 8 dígitos para calcular o frete.');
       return;
     }
-    setCalculatingFreight(true);
-    setErrorMessage(null);
-    try {
-      const quotes = await calculateShipping(cleanZip, Math.max(1, totalWeightKg), {
-        originZip: manifest.shipping_origin_zip,
-        items,
-      });
-      if (quotes.length > 0) {
-        setShippingQuote(quotes[0]);
-      }
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Falha ao calcular frete.');
-    } finally {
-      setCalculatingFreight(false);
-    }
+    await runShippingQuote(cleanZip);
   };
 
   const handleApplyCoupon = async () => {
@@ -135,7 +159,7 @@ export const Checkout = () => {
     try {
       let resolvedQuote = shippingQuote;
       if (!resolvedQuote) {
-        const quotes = await calculateShipping(cep, Math.max(1, totalWeightKg), {
+        const quotes = await calculateShipping(cep, Math.max(0.1, totalWeightKg), {
           originZip: manifest.shipping_origin_zip,
           items,
         });
@@ -169,6 +193,26 @@ export const Checkout = () => {
       };
 
       const createdOrder = await orderService.createOrder(orderPayload);
+
+      if (
+        (paymentMethod === 'pix' || paymentMethod === 'credit_card') &&
+        createdOrder.orderAccessToken
+      ) {
+        try {
+          const paymentResult = await orderService.createPayment(
+            createdOrder.id,
+            createdOrder.orderAccessToken,
+            paymentMethod,
+            paymentMethod === 'credit_card' ? installments : 1,
+          );
+          createdOrder.paymentDetails = paymentResult.payment;
+          createdOrder.paymentStatus = paymentResult.payment.status;
+          orderService.updateSessionOrder(createdOrder);
+        } catch {
+          // Mantém o pedido criado no D1 para exibição e nova tentativa / fallback WhatsApp
+          createdOrder.paymentDetails = null;
+        }
+      }
 
       if (paymentMethod === 'concierge_whatsapp') {
         const encoded = orderService.generateWhatsAppConciergeMessage(createdOrder);
@@ -322,7 +366,7 @@ export const Checkout = () => {
                     Endereço de Entrega
                   </h2>
                   <p className="text-xs text-muted-foreground font-light">
-                    Destino para entrega especializada em gradil de madeira sob medida.
+                    Informe o endereço de entrega para consultar as opções de frete ou retirada no ateliê.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
@@ -442,6 +486,78 @@ export const Checkout = () => {
                         className="text-xs bg-background border-border/80 focus:border-tamboril-gold"
                       />
                     </div>
+
+                    {availableQuotes.length > 0 && (
+                      <div className="sm:col-span-3 pt-3 border-t border-border/60 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                            <Truck className="h-3.5 w-3.5 text-tamboril-gold" />
+                            Opções de Entrega Disponíveis
+                          </span>
+                          {calculatingFreight && (
+                            <span className="text-[11px] text-muted-foreground">Atualizando...</span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 gap-2">
+                          {availableQuotes.map((q) => {
+                            const selected = shippingQuote?.serviceId === q.serviceId;
+                            return (
+                              <label
+                                key={q.serviceId}
+                                className={`p-3 rounded-xl border flex items-start justify-between gap-3 cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'border-tamboril-gold bg-tamboril-gold/10'
+                                    : 'border-border/80 bg-background hover:border-tamboril-gold/40'
+                                }`}
+                              >
+                                <div className="flex items-start gap-2.5">
+                                  <input
+                                    type="radio"
+                                    name="shippingQuote"
+                                    checked={selected}
+                                    onChange={() => setShippingQuote(q)}
+                                    className="mt-0.5 accent-tamboril-gold"
+                                  />
+                                  <div className="space-y-0.5">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-xs font-semibold text-foreground">
+                                        {q.serviceId === 'pickup_at_atelier'
+                                          ? 'Retirada no Ateliê (Iporá, GO)'
+                                          : q.carrierName}
+                                      </span>
+                                      {q.quoteType === 'estimated' && (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-[9px] border-tamboril-gold/50 text-tamboril-gold"
+                                        >
+                                          Estimativa
+                                        </Badge>
+                                      )}
+                                      {q.quoteType === 'pickup' && (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-[9px] border-emerald-700 text-emerald-400"
+                                        >
+                                          Grátis
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <p className="text-[11px] text-muted-foreground font-light">
+                                      {q.serviceName} • {q.estimatedDaysMin} a {q.estimatedDaysMax} dias úteis
+                                    </p>
+                                  </div>
+                                </div>
+                                <span className="text-xs font-mono font-bold text-foreground shrink-0">
+                                  {q.price === 0
+                                    ? 'Grátis'
+                                    : formatStoreCurrency(q.price, currency, locale)}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -676,9 +792,13 @@ export const Checkout = () => {
                     )}
 
                     <div className="flex justify-between text-muted-foreground">
-                      <span>Frete Especializado</span>
+                      <span>{shippingQuote?.isSpecializedFurniture ? 'Frete Especializado' : 'Frete'}</span>
                       <span className="font-mono">
-                        {shippingPrice > 0 ? formatStoreCurrency(shippingPrice, currency, locale) : 'A calcular / Incluso'}
+                        {shippingQuote
+                          ? shippingPrice === 0
+                            ? 'Grátis'
+                            : formatStoreCurrency(shippingPrice, currency, locale)
+                          : 'A calcular / Incluso'}
                       </span>
                     </div>
 

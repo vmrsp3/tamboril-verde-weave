@@ -197,6 +197,18 @@ export async function upsertCanonicalProduct(
     height: product.dimensions?.height ?? null,
     depth: product.dimensions?.depth ?? null,
     dimension_unit: product.dimensions?.dimension_unit || 'CM',
+    ...(typeof product.dimensions?.weight_kg === 'number' && Number.isFinite(product.dimensions.weight_kg)
+      ? { weight_kg: product.dimensions.weight_kg }
+      : {}),
+    ...(typeof product.dimensions?.width_cm === 'number' && Number.isFinite(product.dimensions.width_cm)
+      ? { width_cm: product.dimensions.width_cm }
+      : {}),
+    ...(typeof product.dimensions?.height_cm === 'number' && Number.isFinite(product.dimensions.height_cm)
+      ? { height_cm: product.dimensions.height_cm }
+      : {}),
+    ...(typeof product.dimensions?.depth_cm === 'number' && Number.isFinite(product.dimensions.depth_cm)
+      ? { depth_cm: product.dimensions.depth_cm }
+      : {}),
   };
   const hasVariants = Boolean(product.has_variants || (product.variants && product.variants.length > 0));
 

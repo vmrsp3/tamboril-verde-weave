@@ -1,8 +1,14 @@
-import { EncriptaCheckoutMode, EncriptaSyncMode, StoreManifestResponse } from '../../../src/types/encripta';
+import {
+  EncriptaCheckoutMode,
+  EncriptaRemoteManifest,
+  EncriptaSyncMode,
+  StoreManifestResponse,
+} from '../../../src/types/encripta';
 import { getCatalogStats } from '../../_lib/catalogStore';
 import { isPullConfigured, syncManifestFromEncripta } from '../../_lib/encriptaPull';
 import { jsonResponse, PagesEnv } from '../../_lib/env';
 import { getAllSettings } from '../../_lib/settings';
+import { readCachedRemoteManifest, resolveEffectiveOriginZip } from '../shipping/quote';
 
 export async function handleGetManifest(_request: Request, env: PagesEnv): Promise<Response> {
   const settings = await getAllSettings(env.DB, env);
@@ -10,8 +16,13 @@ export async function handleGetManifest(_request: Request, env: PagesEnv): Promi
   const checkoutMode = (settings.ENCRIPTA_CHECKOUT_MODE || 'native_checkout') as EncriptaCheckoutMode;
   const pullReady = isPullConfigured(settings);
 
+  let remoteManifest: EncriptaRemoteManifest | null = null;
   if (syncMode !== 'push' && pullReady) {
-    await syncManifestFromEncripta(env.DB, settings, false);
+    const syncRes = await syncManifestFromEncripta(env.DB, settings, false);
+    remoteManifest = (syncRes.manifest as EncriptaRemoteManifest | null) ?? null;
+  }
+  if (!remoteManifest) {
+    remoteManifest = await readCachedRemoteManifest(env.DB);
   }
 
   const stats = await getCatalogStats(env.DB);
@@ -22,6 +33,7 @@ export async function handleGetManifest(_request: Request, env: PagesEnv): Promi
       stats.activeProducts > 0,
   );
   const source: 'encripta' | 'local' = connected ? 'encripta' : 'local';
+  const shippingOriginZip = await resolveEffectiveOriginZip(env.DB, settings, remoteManifest);
 
   // Minimização de dados públicos: não expõe site_id, raw_manifest, sync_mode, TTL ou versão interna no F12.
   const body: StoreManifestResponse = {
@@ -30,7 +42,7 @@ export async function handleGetManifest(_request: Request, env: PagesEnv): Promi
     currency: settings.ENCRIPTA_STORE_CURRENCY || 'BRL',
     locale: settings.ENCRIPTA_STORE_LOCALE || 'pt-BR',
     checkout_mode: checkoutMode,
-    shipping_origin_zip: settings.ENCRIPTA_SHIPPING_ORIGIN_ZIP || '76200000',
+    shipping_origin_zip: shippingOriginZip,
   };
 
   return jsonResponse(body, 200);

@@ -86,12 +86,12 @@ describe('Checkout Orders & Coupons Endpoints (Blocos B e C)', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         orderNumber: 'PED-2026-000142',
-        paymentMethod: 'pix',
+        paymentMethod: 'concierge_whatsapp',
         couponCode: 'BEMVINDO10',
         subtotal: 199.9,
         discount: 19.99,
-        shippingCost: 24.9,
-        total: 204.81,
+        shippingCost: 42,
+        total: 221.91,
         customer: {
           fullName: 'Nome Completo do Cliente',
           document: '00000000000',
@@ -108,10 +108,10 @@ describe('Checkout Orders & Coupons Endpoints (Blocos B e C)', () => {
           },
         },
         shipping: {
-          serviceId: 'PAC',
-          carrierName: 'Correios',
-          price: 24.9,
-          estimatedDaysMax: 5,
+          serviceId: 'carrier_standard',
+          carrierName: 'Envio Rodoviário / Expresso',
+          price: 42,
+          estimatedDaysMax: 8,
         },
         items: [
           {
@@ -136,10 +136,12 @@ describe('Checkout Orders & Coupons Endpoints (Blocos B e C)', () => {
     expect(json.summary).toEqual({
       subtotal: 199.9,
       discount_total: 19.99,
-      shipping_total: 24.9,
-      total: 204.81,
+      shipping_total: 42,
+      total: 221.91,
       currency: 'BRL',
       status: 'pending',
+      payment_status: 'pending',
+      shipping_quote_type: 'estimated',
     });
     expect(capturedUrl).toBe(`https://demo.supabase.co/functions/v1/ecommerce-webhook?org_id=${orgId}`);
     expect(capturedHeaders?.get('X-API-Key')).toBe('enc_cat_orders_123');

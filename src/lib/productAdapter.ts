@@ -6,6 +6,7 @@ import {
   EncriptaProductMedia,
   EncriptaProductVariant,
 } from '@/types/encripta';
+import { normalizeDimensionsCm, normalizeWeightKg } from '@/lib/shippingDimensions';
 import { Product } from '@/types/product';
 
 export function formatCouponRefusalMessage(resp: CouponValidateResponse): string {
@@ -98,15 +99,11 @@ export function adaptCanonicalProductToStoreProduct(canonical: EncriptaCanonical
     dimension_unit: 'CM',
   };
 
-  const weightKg = typeof dims.weight === 'number' && dims.weight > 0
-    ? dims.weight_unit?.toUpperCase() === 'G'
-      ? dims.weight / 1000
-      : dims.weight
-    : 1;
-
-  const lengthCm = typeof dims.depth === 'number' && dims.depth > 0 ? dims.depth : 0;
-  const widthCm = typeof dims.width === 'number' && dims.width > 0 ? dims.width : 0;
-  const heightCm = typeof dims.height === 'number' && dims.height > 0 ? dims.height : 0;
+  const weightKg = normalizeWeightKg(dims, 1);
+  const dimsCm = normalizeDimensionsCm(dims);
+  const lengthCm = dimsCm.depthCm;
+  const widthCm = dimsCm.widthCm;
+  const heightCm = dimsCm.heightCm;
 
   const woodType =
     findAttributeValue(canonical.attributes, ['madeira', 'wood', 'especie', 'espécie', 'material']) ||

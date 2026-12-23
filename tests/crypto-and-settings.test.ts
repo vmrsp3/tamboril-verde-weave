@@ -92,23 +92,28 @@ describe('Crypto & Site Integration Settings (D1)', () => {
       ENCRIPTA_PROMOTIONS_API_URL: 'https://demo.supabase.co/functions/v1/promotions-manager',
       ENCRIPTA_SHIPPING_ORIGIN_ZIP: '76200-000',
       ENCRIPTA_CHECKOUT_MODE: 'native_checkout',
+      PAYMENT_PROVIDER_API_KEY: 'pay_live_secret_9988',
     });
 
     expect(saveRes.errors).toHaveLength(0);
-    expect(saveRes.savedKeys).toHaveLength(15);
+    expect(saveRes.savedKeys).toHaveLength(16);
 
     // Server-side recebe os segredos descriptografados
     const plain = await getAllSettings(db, env);
     expect(plain.ENCRIPTA_API_BASE_URL).toBe('https://demo.supabase.co/functions/v1/site-catalog-api');
     expect(plain.ENCRIPTA_CATALOG_API_KEY).toBe('enc_cat_12345678abcd');
+    expect(plain.PAYMENT_PROVIDER_API_KEY).toBe('pay_live_secret_9988');
     expect(plain.ENCRIPTA_SHIPPING_ORIGIN_ZIP).toBe('76200000');
     expect(plain.ENCRIPTA_STORE_CURRENCY).toBe('BRL');
 
     // Admin GET recebe mascarado (zero vazamento)
     const masked = await getMaskedSettingsForAdmin(db, env);
-    expect(masked).toHaveLength(15);
+    expect(masked).toHaveLength(22);
     const catKeyMasked = masked.find((m) => m.key === 'ENCRIPTA_CATALOG_API_KEY');
     expect(catKeyMasked?.value).toBe('enc_cat_••••abcd');
     expect(catKeyMasked?.value).not.toContain('12345678');
+    const payKeyMasked = masked.find((m) => m.key === 'PAYMENT_PROVIDER_API_KEY');
+    expect(payKeyMasked?.value).toBe('pay_••••9988');
+    expect(payKeyMasked?.value).not.toContain('secret');
   });
 });

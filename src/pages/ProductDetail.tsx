@@ -23,10 +23,17 @@ import { Input } from '@/components/ui/input';
 import { getProductBySlug, getProducts } from '@/services/productService';
 import { calculateShipping } from '@/services/shippingService';
 import { formatStoreCurrency } from '@/lib/productAdapter';
+import {
+  computeCubedWeightKg,
+  formatWeightDisplay,
+  isHeavyFurnitureDimensions,
+  normalizeDimensionsCm,
+  normalizeWeightKg,
+} from '@/lib/shippingDimensions';
 import { useStoreManifest } from '@/hooks/useStoreManifest';
 import { EncriptaProductVariant } from '@/types/encripta';
 import { Product } from '@/types/product';
-import { ShippingQuote } from '@/types/cart';
+import { CartItem, ShippingQuote } from '@/types/cart';
 import { useCart } from '@/hooks/useCart';
 import { buildWhatsAppUrl } from '@/lib/utils';
 
@@ -42,14 +49,14 @@ export const ProductDetail = () => {
 
   const [cep, setCep] = useState('');
   const [calculatingFreight, setCalculatingFreight] = useState(false);
-  const [shippingQuote, setShippingQuote] = useState<ShippingQuote | null>(null);
+  const [shippingQuotes, setShippingQuotes] = useState<ShippingQuote[]>([]);
   const [shippingError, setShippingError] = useState<string | null>(null);
   const [addedToCart, setAddedToCart] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     setLoading(true);
-    setShippingQuote(null);
+    setShippingQuotes([]);
     setShippingError(null);
     setSelectedOptions({});
 
@@ -105,13 +112,13 @@ export const ProductDetail = () => {
   const activeSku = selectedVariant?.sku || product?.sku || '';
   const activeGtin = selectedVariant?.gtin || product?.gtin || null;
   const activeDimensions = selectedVariant?.dimensions || product?.canonicalDimensions || null;
-
-  const activeWeightKg =
-    activeDimensions?.weight && activeDimensions.weight > 0
-      ? activeDimensions.weight_unit?.toUpperCase() === 'G'
-        ? activeDimensions.weight / 1000
-        : activeDimensions.weight
-      : product?.weightKg || 1;
+  const activeWeightKg = normalizeWeightKg(activeDimensions, product?.weightKg || 1);
+  const activeDimsCm = normalizeDimensionsCm(activeDimensions);
+  const isHeavyPiece = isHeavyFurnitureDimensions(
+    activeWeightKg,
+    computeCubedWeightKg(activeDimensions),
+    activeDimsCm.maxDimCm,
+  );
 
   const currency = product?.currency || manifest.currency || 'BRL';
   const locale = manifest.locale || 'pt-BR';
@@ -190,13 +197,24 @@ export const ProductDetail = () => {
     setCalculatingFreight(true);
     setShippingError(null);
     try {
-      const quotes = await calculateShipping(cleanCep, activeWeightKg, {
+      const pdpItem: CartItem = {
+        itemKey: `${product.id}::${selectedVariant?.variant_id || 'default'}`,
+        product,
+        variantId: selectedVariant?.variant_id || null,
+        variantTitle: selectedVariant?.title || null,
+        sku: activeSku,
+        imageUrl: selectedVariant?.image_url || product.featuredImage,
+        maxStock: activeStockQty,
+        dimensions: activeDimensions || undefined,
+        quantity: 1,
+        priceSnapshot: activePrice,
+      };
+      const quotes = await calculateShipping(cleanCep, Math.max(0.1, activeWeightKg), {
         originZip: manifest.shipping_origin_zip,
         dimensions: activeDimensions || undefined,
+        items: [pdpItem],
       });
-      if (quotes.length > 0) {
-        setShippingQuote(quotes[0]);
-      }
+      setShippingQuotes(quotes);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao calcular frete para o CEP informado.';
       setShippingError(msg);
@@ -283,6 +301,11 @@ export const ProductDetail = () => {
     height: activeDimensions?.height ?? product.dimensions.height,
     unit: activeDimensions?.dimension_unit || 'cm',
   };
+  const weightLabel = formatWeightDisplay(
+    activeDimensions,
+    product.source !== 'encripta' ? product.weightKg : undefined,
+    locale,
+  );
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -529,10 +552,14 @@ export const ProductDetail = () => {
               <div className="p-6 rounded-2xl bg-card border border-border/80 space-y-4">
                 <div className="flex items-center gap-2 font-serif font-bold text-foreground text-sm">
                   <Truck className="h-4 w-4 text-tamboril-gold" />
-                  Simular Frete Especializado de Móveis
+                  {isHeavyPiece
+                    ? 'Simular Frete Especializado de Móveis'
+                    : 'Simular Frete e Prazo de Entrega'}
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed font-light">
-                  Carga pesada embalada em gradil de madeira maciça sob medida e seguro total de transporte.
+                  {isHeavyPiece
+                    ? 'Carga pesada embalada em gradil de madeira maciça sob medida e seguro total de transporte.'
+                    : 'Informe seu CEP para consultar opções de entrega e retirada gratuita no ateliê.'}
                 </p>
 
                 <form onSubmit={handleCalculateShipping} className="flex gap-2">
@@ -556,20 +583,36 @@ export const ProductDetail = () => {
 
                 {shippingError && <p className="text-xs text-destructive">{shippingError}</p>}
 
-                {shippingQuote && (
-                  <div className="p-3 rounded-xl bg-background border border-border/80 text-xs space-y-1.5 animate-fade-in-up">
-                    <div className="flex justify-between font-semibold">
-                      <span className="text-foreground">{shippingQuote.carrierName}</span>
-                      <span className="text-tamboril-gold font-mono">
-                        {formatStoreCurrency(shippingQuote.price, currency, locale)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground text-[11px]">
-                      <span>
-                        Prazo estimado: {shippingQuote.estimatedDaysMin} a {shippingQuote.estimatedDaysMax} dias úteis
-                      </span>
-                      <span>Gradil + Seguro Total</span>
-                    </div>
+                {shippingQuotes.length > 0 && (
+                  <div className="space-y-2 animate-fade-in-up">
+                    {shippingQuotes.map((quote) => (
+                      <div
+                        key={quote.serviceId}
+                        className="p-3 rounded-xl bg-background border border-border/80 text-xs space-y-1.5"
+                      >
+                        <div className="flex justify-between gap-2 font-semibold">
+                          <span className="text-foreground">
+                            {quote.serviceId === 'pickup_at_atelier'
+                              ? 'Retirada no Ateliê (Iporá, GO)'
+                              : quote.carrierName}
+                          </span>
+                          <span className="text-tamboril-gold font-mono shrink-0">
+                            {quote.price === 0
+                              ? 'Grátis'
+                              : formatStoreCurrency(quote.price, currency, locale)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2 text-muted-foreground text-[11px] flex-wrap">
+                          <span>
+                            {quote.serviceName} • Prazo estimado: {quote.estimatedDaysMin} a{' '}
+                            {quote.estimatedDaysMax} dias úteis
+                          </span>
+                          {quote.isSpecializedFurniture && (
+                            <span className="text-tamboril-gold font-medium">Gradil + Seguro Total</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -624,11 +667,11 @@ export const ProductDetail = () => {
                       </dd>
                     </div>
                   )}
-                  {(Boolean(activeDimensions?.weight) || product.source !== 'encripta') && (
+                  {weightLabel && (
                     <div className="py-2.5 flex justify-between">
                       <dt className="text-muted-foreground">Peso Estimado</dt>
                       <dd className="font-medium text-foreground text-right font-mono">
-                        {activeWeightKg} {activeDimensions?.weight_unit?.toLowerCase() || 'kg'}
+                        {weightLabel}
                       </dd>
                     </div>
                   )}

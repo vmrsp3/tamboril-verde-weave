@@ -1,5 +1,10 @@
-import { Order, CreateOrderDTO } from '@/types/order';
-import { CheckoutOrderResponse } from '@/types/encripta';
+import { Order, CreateOrderDTO, OrderPaymentDetails, OrderPaymentStatus, OrderStatus } from '@/types/order';
+import {
+  CheckoutOrderResponse,
+  CheckoutOrderStatusResponse,
+  CheckoutPaymentInfo,
+  CheckoutPaymentResponse,
+} from '@/types/encripta';
 
 const LEGACY_LOCAL_STORAGE_KEY = 'tamboril_art_orders_v1';
 const SESSION_ORDER_SUMMARY_KEY = 'tamboril_last_order_summary';
@@ -10,6 +15,25 @@ function purgeLegacyPiiStorage(): void {
   } catch {
     // Ignora ambientes sem acesso a localStorage
   }
+}
+
+function mapPaymentInfoToDetails(
+  info: CheckoutPaymentInfo,
+  mode?: 'gateway' | 'assisted_fallback',
+): OrderPaymentDetails {
+  return {
+    id: info.id,
+    provider: info.provider,
+    externalId: info.external_id,
+    method: info.method,
+    status: info.status as OrderPaymentStatus,
+    amount: Number(info.amount),
+    pixPayload: info.pix_payload,
+    qrCodeImage: info.qr_code_image,
+    paymentUrl: info.payment_url,
+    expiresAt: info.expires_at,
+    mode: mode ?? (info.provider === 'manual_atelier' ? 'assisted_fallback' : 'gateway'),
+  };
 }
 
 function buildSanitizedOrderSummary(order: Order): Order {
@@ -73,11 +97,14 @@ class OrderService {
       discount: totalDiscount,
       total,
       pixDiscountApplied: false,
+      paymentStatus: 'pending',
+      paymentDetails: null,
+      paidAt: null,
       encriptaSyncStatus: 'mock_local',
       encriptaOrderId: null,
     };
 
-    // Despacho seguro via BFF server-side (servidor recalcula preços, valida estoque/cupom e força status="pending")
+    // Despacho seguro via BFF server-side (recalcula preços/cupom/frete e persiste no D1 como pending)
     const response = await fetch('/api/checkout/orders', {
       method: 'POST',
       headers: {
@@ -119,6 +146,7 @@ class OrderService {
     }
 
     const result = (await response.json()) as CheckoutOrderResponse;
+    newOrder.orderAccessToken = result.access_token;
     newOrder.encriptaSyncStatus = result.encripta_sync_status;
     newOrder.encriptaOrderId = result.encripta_order_id ?? null;
     if (result.summary) {
@@ -127,13 +155,91 @@ class OrderService {
       newOrder.shippingCost = result.summary.shipping_total;
       newOrder.total = result.summary.total;
       newOrder.currency = result.summary.currency || newOrder.currency;
-      newOrder.status = 'pending';
+      newOrder.status = (result.summary.status as OrderStatus) || 'pending';
+      newOrder.paymentStatus = (result.summary.payment_status as OrderPaymentStatus) || 'pending';
+      if (result.summary.shipping_quote_type) {
+        newOrder.shipping = {
+          ...newOrder.shipping,
+          price: result.summary.shipping_total,
+          quoteType: result.summary.shipping_quote_type,
+        };
+      }
     }
 
     // Armazena apenas resumo não-sensível em sessionStorage (sem CPF/CNPJ, e-mail, telefone ou endereço)
     this.saveOrderSummaryToSession(newOrder);
 
     return newOrder;
+  }
+
+  async createPayment(
+    orderId: string,
+    accessToken: string,
+    method: 'pix' | 'credit_card',
+    installments?: number,
+  ): Promise<{ mode: 'gateway' | 'assisted_fallback'; payment: OrderPaymentDetails }> {
+    const response = await fetch('/api/checkout/payments', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Order-Token': accessToken,
+      },
+      body: JSON.stringify({
+        orderId,
+        accessToken,
+        method,
+        ...(method === 'credit_card' && installments ? { installments } : {}),
+      }),
+    });
+
+    if (!response.ok) {
+      let errMsg = 'Não foi possível iniciar a cobrança para este pedido.';
+      try {
+        const errBody = (await response.json()) as { error?: string };
+        if (errBody?.error) errMsg = errBody.error;
+      } catch {
+        // Mantém mensagem genérica
+      }
+      throw new Error(errMsg);
+    }
+
+    const data = (await response.json()) as CheckoutPaymentResponse;
+    if (!data?.ok || !data.payment) {
+      throw new Error(data?.error || 'Resposta inválida ao gerar cobrança.');
+    }
+
+    const mode = data.mode || 'assisted_fallback';
+    return {
+      mode,
+      payment: mapPaymentInfoToDetails(data.payment, mode),
+    };
+  }
+
+  async getOrderStatus(
+    orderId: string,
+    accessToken: string,
+  ): Promise<CheckoutOrderStatusResponse | null> {
+    if (!orderId || !accessToken) return null;
+    try {
+      const qs = new URLSearchParams({ orderId, token: accessToken });
+      const response = await fetch(`/api/checkout/orders?${qs.toString()}`, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          'X-Order-Token': accessToken,
+        },
+      });
+      if (!response.ok) return null;
+      const data = (await response.json()) as CheckoutOrderStatusResponse;
+      return data?.ok ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  updateSessionOrder(order: Order): void {
+    this.saveOrderSummaryToSession(order);
   }
 
   getOrderById(orderId: string): Order | undefined {

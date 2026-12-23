@@ -38,9 +38,13 @@ interface AuthMeState {
 interface AdminStatusResponse {
   ok: boolean;
   webhook_endpoint_url: string;
+  payment_webhook_endpoint_url?: string;
   pull_configured: boolean;
   push_configured: boolean;
   orders_configured: boolean;
+  payments_configured?: boolean;
+  shipping_provider_configured?: boolean;
+  pending_op_retries?: number;
   sync_mode: string;
   checkout_mode: string;
   active_products: number;
@@ -72,6 +76,10 @@ const GROUP_LABELS: Record<MaskedSettingItem['group'], { title: string; subtitle
     title: '5. Contratos Antecipados (Reserva Padrão-Ouro)',
     subtitle: 'Cupons/promoções, CEP de expedição e modo de conversão sem necessidade de novo deploy.',
   },
+  payments_shipping: {
+    title: '6. Frete Externo & Recebimentos (Pix / Cartão)',
+    subtitle: 'Credenciais opcionais de cotação externa e cobranças. Segredos vazios reutilizam automaticamente as chaves do Encripta.',
+  },
 };
 
 export const AdminEncripta = () => {
@@ -86,6 +94,7 @@ export const AdminEncripta = () => {
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
   const [statusData, setStatusData] = useState<AdminStatusResponse | null>(null);
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [paymentWebhookUrl, setPaymentWebhookUrl] = useState('');
 
   const [loadingPanel, setLoadingPanel] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -93,6 +102,7 @@ export const AdminEncripta = () => {
   const [purging, setPurging] = useState(false);
   const [testingManifest, setTestingManifest] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
+  const [copiedPaymentWebhook, setCopiedPaymentWebhook] = useState(false);
 
   const loadPanelData = useCallback(async () => {
     setLoadingPanel(true);
@@ -105,10 +115,14 @@ export const AdminEncripta = () => {
       if (settingsRes.ok) {
         const sJson = (await settingsRes.json()) as {
           webhook_endpoint_url: string;
+          payment_webhook_endpoint_url?: string;
           settings: MaskedSettingItem[];
         };
         setSettings(sJson.settings || []);
         setWebhookUrl(sJson.webhook_endpoint_url || `${window.location.origin}/api/webhooks/encripta/catalog`);
+        setPaymentWebhookUrl(
+          sJson.payment_webhook_endpoint_url || `${window.location.origin}/api/webhooks/payments`,
+        );
         const initial: Record<string, string> = {};
         for (const item of sJson.settings || []) {
           initial[item.key] = item.value;
@@ -299,13 +313,21 @@ export const AdminEncripta = () => {
     setTimeout(() => setCopiedWebhook(false), 2500);
   };
 
-  const groupedSettings = (['connection', 'webhook', 'orders', 'store', 'anticipated'] as const).map(
-    (group) => ({
-      group,
-      ...GROUP_LABELS[group],
-      items: settings.filter((s) => s.group === group),
-    }),
-  );
+  const handleCopyPaymentWebhookUrl = () => {
+    if (!paymentWebhookUrl) return;
+    navigator.clipboard.writeText(paymentWebhookUrl);
+    setCopiedPaymentWebhook(true);
+    toast.success('URL do webhook de pagamentos copiada!');
+    setTimeout(() => setCopiedPaymentWebhook(false), 2500);
+  };
+
+  const groupedSettings = (
+    ['connection', 'webhook', 'orders', 'store', 'anticipated', 'payments_shipping'] as const
+  ).map((group) => ({
+    group,
+    ...GROUP_LABELS[group],
+    items: settings.filter((s) => s.group === group),
+  }));
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -441,6 +463,17 @@ export const AdminEncripta = () => {
                   <Badge variant="outline" className={statusData?.orders_configured ? 'border-emerald-700 text-emerald-400' : 'border-border text-muted-foreground'}>
                     Pedidos: {statusData?.orders_configured ? 'Ativo' : 'Local'}
                   </Badge>
+                  <Badge variant="outline" className={statusData?.payments_configured ? 'border-emerald-700 text-emerald-400' : 'border-border text-muted-foreground'}>
+                    Pagamentos: {statusData?.payments_configured ? 'Gateway' : 'Assistido'}
+                  </Badge>
+                  <Badge variant="outline" className={statusData?.shipping_provider_configured ? 'border-emerald-700 text-emerald-400' : 'border-border text-muted-foreground'}>
+                    Frete: {statusData?.shipping_provider_configured ? 'API' : 'Estimado'}
+                  </Badge>
+                  {(statusData?.pending_op_retries ?? 0) > 0 && (
+                    <Badge variant="outline" className="border-amber-600 text-amber-300 font-mono">
+                      OP Retry: {statusData?.pending_op_retries}
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-[11px] text-muted-foreground font-mono">
                   Sync: {statusData?.sync_mode || 'hybrid'} • Conv: {statusData?.checkout_mode || 'native_checkout'}
@@ -499,32 +532,56 @@ export const AdminEncripta = () => {
             </section>
 
             {/* Webhook Receiver Endpoint Box */}
-            <section className="p-5 rounded-2xl bg-tamboril-obsidian border border-tamboril-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-tamboril-gold uppercase tracking-wider">
-                  <Webhook className="h-4 w-4" />
-                  Endpoint Receptor de Webhooks do Encripta (Seção 2.1)
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="p-5 rounded-2xl bg-tamboril-obsidian border border-tamboril-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-tamboril-gold uppercase tracking-wider">
+                    <Webhook className="h-4 w-4" />
+                    Webhook de Catálogo (Encripta → Site)
+                  </div>
+                  <p className="text-xs font-mono text-tamboril-cream break-all">{webhookUrl}</p>
                 </div>
-                <p className="text-xs font-mono text-tamboril-cream break-all">{webhookUrl}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyWebhookUrl}
+                  className="shrink-0 border-tamboril-gold/50 text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-obsidian text-xs"
+                >
+                  {copiedWebhook ? <Check className="h-3.5 w-3.5 mr-1.5" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
+                  {copiedWebhook ? 'Copiado!' : 'Copiar URL'}
+                </Button>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleCopyWebhookUrl}
-                className="shrink-0 border-tamboril-gold/50 text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-obsidian text-xs"
-              >
-                {copiedWebhook ? <Check className="h-3.5 w-3.5 mr-1.5" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
-                {copiedWebhook ? 'Copiado!' : 'Copiar URL'}
-              </Button>
+
+              <div className="p-5 rounded-2xl bg-tamboril-obsidian border border-tamboril-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-tamboril-gold uppercase tracking-wider">
+                    <Webhook className="h-4 w-4" />
+                    Webhook de Pagamentos (Gateway → Site)
+                  </div>
+                  <p className="text-xs font-mono text-tamboril-cream break-all">
+                    {paymentWebhookUrl || statusData?.payment_webhook_endpoint_url || `${window.location.origin}/api/webhooks/payments`}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyPaymentWebhookUrl}
+                  className="shrink-0 border-tamboril-gold/50 text-tamboril-gold hover:bg-tamboril-gold hover:text-tamboril-obsidian text-xs"
+                >
+                  {copiedPaymentWebhook ? <Check className="h-3.5 w-3.5 mr-1.5" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
+                  {copiedPaymentWebhook ? 'Copiado!' : 'Copiar URL'}
+                </Button>
+              </div>
             </section>
 
-            {/* Settings Form (15 Variables) */}
+            {/* Settings Form */}
             <form onSubmit={handleSaveSettings} className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-2xl font-serif font-bold text-foreground">
-                    Variáveis de Configuração no D1 (15 Chaves Padrão-Ouro)
+                    Variáveis de Configuração no D1 ({settings.length} Chaves)
                   </h2>
                   <p className="text-xs text-muted-foreground mt-1">
                     Chaves secretas são cifradas em AES-256-GCM no banco D1 e nunca são enviadas ao JavaScript da loja.

@@ -17,6 +17,13 @@ export const ENCRIPTA_SETTING_KEYS = [
   'ENCRIPTA_PROMOTIONS_API_URL',
   'ENCRIPTA_SHIPPING_ORIGIN_ZIP',
   'ENCRIPTA_CHECKOUT_MODE',
+  'SHIPPING_PROVIDER_API_URL',
+  'SHIPPING_PROVIDER_API_KEY',
+  'PAYMENT_PROVIDER_NAME',
+  'PAYMENT_PROVIDER_API_URL',
+  'PAYMENT_PROVIDER_API_KEY',
+  'PAYMENT_WEBHOOK_SIGNING_SECRET',
+  'PAYMENT_WEBHOOK_AUTH_TOKEN',
 ] as const;
 
 export type EncriptaSettingKey = (typeof ENCRIPTA_SETTING_KEYS)[number];
@@ -30,7 +37,7 @@ export interface EncriptaSettingMeta {
   required: string;
   status: EncriptaSettingStatus;
   isSecret: boolean;
-  group: 'connection' | 'webhook' | 'orders' | 'store' | 'anticipated';
+  group: 'connection' | 'webhook' | 'orders' | 'store' | 'anticipated' | 'payments_shipping';
   description: string;
   placeholder: string;
   defaultValue: string;
@@ -202,6 +209,83 @@ export const ENCRIPTA_SETTINGS_META: EncriptaSettingMeta[] = [
     placeholder: 'native_checkout',
     defaultValue: 'native_checkout',
   },
+  {
+    key: 'SHIPPING_PROVIDER_API_URL',
+    label: 'URL do Provedor Externo de Frete',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: false,
+    group: 'payments_shipping',
+    description: 'Endpoint opcional de cotação externa de frete (POST). Se vazio, tenta auto-descoberta via /v1/manifest ou usa cálculo local server-side.',
+    placeholder: 'https://seu-projeto.supabase.co/functions/v1/site-catalog-api/v1/shipping/quote',
+    defaultValue: '',
+  },
+  {
+    key: 'SHIPPING_PROVIDER_API_KEY',
+    label: 'Chave da API de Frete',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: true,
+    group: 'payments_shipping',
+    description: 'Chave secreta do provedor de frete. Se vazia, reutiliza ENCRIPTA_CATALOG_API_KEY.',
+    placeholder: 'Opcional',
+    defaultValue: '',
+  },
+  {
+    key: 'PAYMENT_PROVIDER_NAME',
+    label: 'Identificador do Gateway de Pagamento',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: false,
+    group: 'payments_shipping',
+    description: 'Nome técnico gravado em order_payments (ex.: encripta_gateway).',
+    placeholder: 'encripta_gateway',
+    defaultValue: 'encripta_gateway',
+  },
+  {
+    key: 'PAYMENT_PROVIDER_API_URL',
+    label: 'URL da API de Cobranças (Pix / Cartão)',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: false,
+    group: 'payments_shipping',
+    description: 'Endpoint POST para geração de Pix Copia e Cola / link seguro de cartão. Se vazio, usa fallback assistido pelo ateliê.',
+    placeholder: 'https://seu-projeto.supabase.co/functions/v1/payments-create',
+    defaultValue: '',
+  },
+  {
+    key: 'PAYMENT_PROVIDER_API_KEY',
+    label: 'Chave da API de Pagamentos',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: true,
+    group: 'payments_shipping',
+    description: 'Chave secreta enviada em X-API-Key na criação de cobranças. Se vazia, reutiliza ENCRIPTA_CATALOG_API_KEY.',
+    placeholder: 'Opcional',
+    defaultValue: '',
+  },
+  {
+    key: 'PAYMENT_WEBHOOK_SIGNING_SECRET',
+    label: 'Segredo HMAC do Webhook de Pagamentos',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: true,
+    group: 'payments_shipping',
+    description: 'Segredo para validar HMAC-SHA256 em /api/webhooks/payments. Se vazio, reutiliza ENCRIPTA_WEBHOOK_SIGNING_SECRET.',
+    placeholder: 'Opcional',
+    defaultValue: '',
+  },
+  {
+    key: 'PAYMENT_WEBHOOK_AUTH_TOKEN',
+    label: 'Token Adicional do Webhook de Pagamentos',
+    required: 'Opcional',
+    status: 'active',
+    isSecret: true,
+    group: 'payments_shipping',
+    description: 'Token Bearer ou header customizado opcional exigido em /api/webhooks/payments.',
+    placeholder: 'Opcional',
+    defaultValue: '',
+  },
 ];
 
 export type EncriptaSettingsMap = Record<EncriptaSettingKey, string>;
@@ -331,6 +415,10 @@ export interface EncriptaDimensions {
   height: number | null;
   depth: number | null;
   dimension_unit: string;
+  weight_kg?: number | null;
+  width_cm?: number | null;
+  height_cm?: number | null;
+  depth_cm?: number | null;
 }
 
 export interface EncriptaMediaImage {
@@ -429,6 +517,24 @@ export interface StoreManifestResponse {
   locale: string;
   checkout_mode: EncriptaCheckoutMode;
   shipping_origin_zip: string;
+}
+
+export interface EncriptaManifestShipping {
+  provider?: string | null;
+  enabled?: boolean;
+  environment?: string | null;
+  origin_zip?: string | null;
+  quote_endpoint?: string | null;
+}
+
+export interface EncriptaRemoteManifest {
+  currency?: string;
+  total_products?: number;
+  catalog_version?: string;
+  generated_at?: string;
+  shipping?: EncriptaManifestShipping | null;
+  dimensions_contract?: Record<string, unknown> | null;
+  [key: string]: unknown;
 }
 
 export interface CatalogProductsResponse {
@@ -548,6 +654,90 @@ export interface EncriptaOrderPayload {
   items: EncriptaOrderItemPayload[];
 }
 
+export type ShippingQuoteType = 'provider' | 'estimated' | 'pickup';
+
+export interface CanonicalShippingQuote {
+  serviceId: string;
+  serviceName: string;
+  price: number;
+  estimatedDaysMin: number;
+  estimatedDaysMax: number;
+  carrierName: string;
+  isSpecializedFurniture: boolean;
+  quoteType: ShippingQuoteType;
+}
+
+export interface ShippingQuoteResponse {
+  ok: boolean;
+  originZip: string;
+  destinationZip: string;
+  billableWeightKg: number;
+  quoteType: ShippingQuoteType;
+  quotes: CanonicalShippingQuote[];
+  error?: string;
+}
+
+export type PaymentTransactionStatus =
+  | 'pending'
+  | 'paid'
+  | 'failed'
+  | 'expired'
+  | 'refunded'
+  | 'awaiting_gateway_config';
+
+export type EncriptaOpSyncStatus =
+  | 'awaiting_payment'
+  | 'synced'
+  | 'retry_pending'
+  | 'pending'
+  | 'local_only'
+  | 'mock_local';
+
+export interface CheckoutPaymentInfo {
+  id: string;
+  order_id: string;
+  provider: string;
+  external_id: string | null;
+  method: 'pix' | 'credit_card';
+  status: PaymentTransactionStatus;
+  amount: number;
+  currency: string;
+  pix_payload: string | null;
+  qr_code_image: string | null;
+  payment_url: string | null;
+  expires_at: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CheckoutPaymentResponse {
+  ok: boolean;
+  mode?: 'gateway' | 'assisted_fallback';
+  reused?: boolean;
+  payment?: CheckoutPaymentInfo;
+  error?: string;
+}
+
+export interface CheckoutOrderStatusResponse {
+  ok: boolean;
+  order_id: string;
+  status: string;
+  payment_status: string;
+  payment_method: string;
+  installments: number;
+  subtotal: number;
+  discount_total: number;
+  shipping_total: number;
+  total: number;
+  currency: string;
+  shipping_quote_type?: ShippingQuoteType | null;
+  encripta_op_sync_status?: EncriptaOpSyncStatus;
+  paid_at?: string | null;
+  updated_at: string;
+  payment: CheckoutPaymentInfo | null;
+  error?: string;
+}
+
 export interface CheckoutOrderSummary {
   subtotal: number;
   discount_total: number;
@@ -555,12 +745,15 @@ export interface CheckoutOrderSummary {
   total: number;
   currency: string;
   status: string;
+  payment_status?: string;
+  shipping_quote_type?: ShippingQuoteType;
 }
 
 export interface CheckoutOrderResponse {
   ok: boolean;
   id: string;
-  encripta_sync_status: 'synced' | 'pending' | 'mock_local';
+  access_token?: string;
+  encripta_sync_status: EncriptaOpSyncStatus;
   encripta_order_id?: string | null;
   summary?: CheckoutOrderSummary;
   error?: string;

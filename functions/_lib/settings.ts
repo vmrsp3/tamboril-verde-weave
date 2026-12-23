@@ -146,7 +146,9 @@ export function validateSettingsPatch(
     if (
       (key === 'ENCRIPTA_API_BASE_URL' ||
         key === 'ENCRIPTA_ORDERS_WEBHOOK_URL' ||
-        key === 'ENCRIPTA_PROMOTIONS_API_URL') &&
+        key === 'ENCRIPTA_PROMOTIONS_API_URL' ||
+        key === 'SHIPPING_PROVIDER_API_URL' ||
+        key === 'PAYMENT_PROVIDER_API_URL') &&
       val
     ) {
       try {

@@ -19,7 +19,9 @@ import ProductImageFallback from '@/components/catalog/ProductImageFallback';
 import { useCart } from '@/hooks/useCart';
 import { useStoreManifest } from '@/hooks/useStoreManifest';
 import { formatStoreCurrency } from '@/lib/productAdapter';
+import { normalizeWeightKg } from '@/lib/shippingDimensions';
 import { calculateShipping } from '@/services/shippingService';
+import { ShippingQuote } from '@/types/cart';
 
 export const CartSheet = () => {
   const {
@@ -45,6 +47,7 @@ export const CartSheet = () => {
   const [cep, setCep] = useState('');
   const [calculatingFreight, setCalculatingFreight] = useState(false);
   const [freightError, setFreightError] = useState<string | null>(null);
+  const [availableQuotes, setAvailableQuotes] = useState<ShippingQuote[]>([]);
 
   const [couponCode, setCouponCode] = useState('');
   const [validatingCoupon, setValidatingCoupon] = useState(false);
@@ -56,7 +59,10 @@ export const CartSheet = () => {
   const locale = manifest.locale || 'pt-BR';
 
   const totalWeight = items.reduce(
-    (sum, item) => sum + (item.dimensions?.weight || item.product.weightKg || 1) * item.quantity,
+    (sum, item) =>
+      sum +
+      normalizeWeightKg(item.dimensions || item.product.canonicalDimensions, item.product.weightKg || 1) *
+        item.quantity,
     0,
   );
 
@@ -71,12 +77,16 @@ export const CartSheet = () => {
     setCalculatingFreight(true);
     setFreightError(null);
     try {
-      const quotes = await calculateShipping(cleanCep, Math.max(1, totalWeight), {
+      const quotes = await calculateShipping(cleanCep, Math.max(0.1, totalWeight), {
         originZip: manifest.shipping_origin_zip,
         items,
       });
+      setAvailableQuotes(quotes);
       if (quotes.length > 0) {
-        setShippingQuote(quotes[0]);
+        const preserved = shippingQuote
+          ? quotes.find((q) => q.serviceId === shippingQuote.serviceId)
+          : undefined;
+        setShippingQuote(preserved || quotes[0]);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao calcular frete.';
@@ -244,11 +254,13 @@ export const CartSheet = () => {
                   <div className="flex items-center justify-between text-xs font-semibold text-foreground">
                     <span className="flex items-center gap-1.5">
                       <Truck className="h-3.5 w-3.5 text-tamboril-gold" />
-                      Frete Especializado
+                      {shippingQuote?.isSpecializedFurniture ? 'Frete Especializado' : 'Frete'}
                     </span>
                     {shippingQuote && (
                       <span className="text-tamboril-gold font-mono">
-                        {formatStoreCurrency(shippingQuote.price, currency, locale)}
+                        {shippingQuote.price === 0
+                          ? 'Grátis'
+                          : formatStoreCurrency(shippingQuote.price, currency, locale)}
                       </span>
                     )}
                   </div>
@@ -275,11 +287,47 @@ export const CartSheet = () => {
 
                   {freightError && <p className="text-[11px] text-destructive">{freightError}</p>}
 
-                  {shippingQuote && (
-                    <p className="text-[11px] text-muted-foreground">
-                      {shippingQuote.carrierName} ({shippingQuote.estimatedDaysMin} a{' '}
-                      {shippingQuote.estimatedDaysMax} dias úteis com seguro total).
-                    </p>
+                  {availableQuotes.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {availableQuotes.map((q) => {
+                        const selected = shippingQuote?.serviceId === q.serviceId;
+                        return (
+                          <button
+                            key={q.serviceId}
+                            type="button"
+                            onClick={() => setShippingQuote(q)}
+                            className={`w-full text-left p-2.5 rounded-lg border text-[11px] transition-colors ${
+                              selected
+                                ? 'border-tamboril-gold bg-tamboril-gold/10'
+                                : 'border-border/80 bg-card hover:border-tamboril-gold/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
+                              <span className="truncate">
+                                {q.serviceId === 'pickup_at_atelier'
+                                  ? 'Retirada no Ateliê (Iporá, GO)'
+                                  : q.carrierName}
+                              </span>
+                              <span className="font-mono text-tamboril-gold shrink-0">
+                                {q.price === 0 ? 'Grátis' : formatStoreCurrency(q.price, currency, locale)}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground mt-0.5">
+                              {q.serviceName} • {q.estimatedDaysMin} a {q.estimatedDaysMax} dias úteis
+                              {q.isSpecializedFurniture ? ' (com seguro total)' : ''}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    shippingQuote && (
+                      <p className="text-[11px] text-muted-foreground">
+                        {shippingQuote.carrierName} ({shippingQuote.estimatedDaysMin} a{' '}
+                        {shippingQuote.estimatedDaysMax} dias úteis
+                        {shippingQuote.isSpecializedFurniture ? ' com seguro total' : ''}).
+                      </p>
+                    )
                   )}
                 </div>
 
@@ -347,9 +395,13 @@ export const CartSheet = () => {
                   </div>
                 )}
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Frete Especializado</span>
+                  <span>{shippingQuote?.isSpecializedFurniture ? 'Frete Especializado' : 'Frete'}</span>
                   <span className="font-mono">
-                    {shippingQuote ? formatStoreCurrency(shippingQuote.price, currency, locale) : 'A calcular'}
+                    {shippingQuote
+                      ? shippingQuote.price === 0
+                        ? 'Grátis'
+                        : formatStoreCurrency(shippingQuote.price, currency, locale)
+                      : 'A calcular'}
                   </span>
                 </div>
                 <div className="flex justify-between text-emerald-400 font-medium">

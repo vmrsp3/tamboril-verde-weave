@@ -35,6 +35,7 @@ export interface ShippingQuote {
   estimatedDaysMax: number;
   carrierName: string;
   isSpecializedFurniture: boolean; // Indica transporte rodoviário especializado para móveis nobres
+  quoteType?: 'provider' | 'estimated' | 'pickup';
 }
 
 export interface CartTotals {

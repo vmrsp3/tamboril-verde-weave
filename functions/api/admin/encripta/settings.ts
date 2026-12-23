@@ -14,6 +14,7 @@ export async function handleGetAdminSettings(request: Request, env: PagesEnv): P
     {
       ok: true,
       webhook_endpoint_url: `${origin}/api/webhooks/encripta/catalog`,
+      payment_webhook_endpoint_url: `${origin}/api/webhooks/payments`,
       encryption_key_configured: Boolean(env.SITE_ENCRYPTION_KEY),
       settings,
     },

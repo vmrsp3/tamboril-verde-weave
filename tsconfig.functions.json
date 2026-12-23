@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["functions/**/*.ts", "src/types/encripta.ts"]
+  "include": ["functions/**/*.ts", "src/types/encripta.ts", "src/lib/shippingDimensions.ts"]
 }

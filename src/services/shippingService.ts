@@ -1,5 +1,12 @@
 import { CartItem, ShippingQuote } from '@/types/cart';
-import { EncriptaDimensions } from '@/types/encripta';
+import { EncriptaDimensions, ShippingQuoteResponse } from '@/types/encripta';
+import {
+  buildEstimatedShippingQuote,
+  buildPickupShippingQuote,
+  computeCubedWeightKg,
+  normalizeDimensionsCm,
+  normalizeWeightKg,
+} from '@/lib/shippingDimensions';
 
 export interface CalculateShippingOptions {
   originZip?: string;
@@ -7,19 +14,60 @@ export interface CalculateShippingOptions {
   dimensions?: EncriptaDimensions | null;
 }
 
-function computeCubedWeightKg(dims?: EncriptaDimensions | null): number {
-  if (!dims) return 0;
-  const w = Number(dims.width ?? 0);
-  const h = Number(dims.height ?? 0);
-  const d = Number(dims.depth ?? 0);
-  if (w <= 0 || h <= 0 || d <= 0) return 0;
-  const factor = dims.dimension_unit?.toUpperCase() === 'M' ? 1_000_000 : 1;
-  return ((w * h * d) * factor) / 6000;
+function calculateShippingLocal(
+  cleanZip: string,
+  totalWeightKg: number,
+  options?: CalculateShippingOptions,
+): ShippingQuote[] {
+  const originZipClean = (options?.originZip || '76200000').replace(/\D/g, '') || '76200000';
+
+  let resolvedWeightKg = 0;
+  let totalCubicKg = 0;
+  let maxDimCm = 0;
+
+  if (options?.items && options.items.length > 0) {
+    for (const item of options.items) {
+      const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+      const dims = item.dimensions || item.product.canonicalDimensions;
+      const unitWeightKg = normalizeWeightKg(dims, item.product.weightKg || 1);
+      const dimsCm = normalizeDimensionsCm(dims);
+      let unitCubed = computeCubedWeightKg(dims);
+      let itemMaxDim = dimsCm.maxDimCm;
+
+      if (unitCubed <= 0) {
+        const pLen = Number(item.product.dimensions?.length || 0);
+        const pWid = Number(item.product.dimensions?.width || 0);
+        const pHei = Number(item.product.dimensions?.height || 0);
+        if (pLen > 0 && pWid > 0 && pHei > 0) {
+          unitCubed = (pLen * pWid * pHei) / 6000;
+        }
+        itemMaxDim = Math.max(itemMaxDim, pLen, pWid, pHei);
+      }
+
+      resolvedWeightKg += unitWeightKg * qty;
+      totalCubicKg += Math.max(0, unitCubed) * qty;
+      maxDimCm = Math.max(maxDimCm, itemMaxDim);
+    }
+  } else if (options?.dimensions) {
+    resolvedWeightKg = normalizeWeightKg(options.dimensions, totalWeightKg || 1);
+    totalCubicKg = computeCubedWeightKg(options.dimensions);
+    maxDimCm = normalizeDimensionsCm(options.dimensions).maxDimCm;
+  } else {
+    resolvedWeightKg = Number.isFinite(totalWeightKg) && totalWeightKg > 0 ? totalWeightKg : 1;
+  }
+
+  const safeWeightKg = Math.max(0.1, resolvedWeightKg || 1);
+  const billableWeightKg = Math.max(safeWeightKg, totalCubicKg);
+
+  return [
+    buildEstimatedShippingQuote(originZipClean, cleanZip, billableWeightKg, maxDimCm),
+    buildPickupShippingQuote(),
+  ];
 }
 
 class ShippingService {
   /**
-   * Calcula cotação de frete especializado considerando peso real, cubagem e CEP de origem.
+   * Consulta cotação server-side (POST /api/shipping/quote) com fallback local transparente e normalizado.
    */
   async calculateShipping(
     zipCode: string,
@@ -31,108 +79,50 @@ class ShippingService {
       throw new Error('CEP inválido. Deve conter 8 dígitos.');
     }
 
-    const originZipClean = (options?.originZip || '76200000').replace(/\D/g, '');
-    const originPrefix = originZipClean.substring(0, 1) || '7';
-    const destPrefix = cleanZip.substring(0, 1);
+    try {
+      const payloadItems =
+        options?.items && options.items.length > 0
+          ? options.items.map((item) => {
+              const dims = item.dimensions || item.product.canonicalDimensions || null;
+              return {
+                productId: item.product.id,
+                variantId: item.variantId ?? null,
+                quantity: item.quantity,
+                weightKg: normalizeWeightKg(dims, item.product.weightKg || 1) || 1,
+                dimensions: dims,
+              };
+            })
+          : undefined;
 
-    let totalCubicKg = 0;
-    if (options?.items && options.items.length > 0) {
-      totalCubicKg = options.items.reduce((sum, item) => {
-        const dims = item.dimensions || item.product.canonicalDimensions;
-        const unitCubed = computeCubedWeightKg(dims);
-        const unitFallback =
-          unitCubed > 0
-            ? unitCubed
-            : (item.product.dimensions.length *
-                item.product.dimensions.width *
-                item.product.dimensions.height) /
-              6000;
-        return sum + Math.max(0, unitFallback) * item.quantity;
-      }, 0);
-    } else if (options?.dimensions) {
-      totalCubicKg = computeCubedWeightKg(options.dimensions);
+      const normalizedFallbackWeight = payloadItems
+        ? payloadItems.reduce((sum, item) => sum + item.weightKg * item.quantity, 0)
+        : normalizeWeightKg(options?.dimensions, totalWeightKg || 1);
+
+      const response = await fetch('/api/shipping/quote', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          cep: cleanZip,
+          weightKg: Math.max(0.1, normalizedFallbackWeight || 1),
+          dimensions: options?.dimensions ?? null,
+          ...(payloadItems ? { items: payloadItems } : {}),
+        }),
+      });
+
+      if (response.ok) {
+        const data = (await response.json()) as ShippingQuoteResponse;
+        if (data?.ok && Array.isArray(data.quotes) && data.quotes.length > 0) {
+          return data.quotes;
+        }
+      }
+    } catch {
+      // Fallback transparente para cálculo local normalizado caso BFF não esteja acessível
     }
 
-    const billableWeightKg = Math.max(totalWeightKg, totalCubicKg);
-
-    let baseRate = 280;
-    let carrierName = 'Expresso Centro-Oeste Cargas Especiais';
-    let daysMin = 4;
-    let daysMax = 8;
-
-    switch (destPrefix) {
-      case '7':
-        baseRate = 220;
-        carrierName = 'Transportadora Regional Cerrado Express';
-        daysMin = 3;
-        daysMax = 7;
-        break;
-      case '0':
-      case '1':
-        baseRate = 390;
-        carrierName = 'Jamef / Rodonaves Especializada';
-        daysMin = 5;
-        daysMax = 10;
-        break;
-      case '2':
-      case '3':
-        baseRate = 360;
-        carrierName = 'Transportadora Sudeste Cargas';
-        daysMin = 6;
-        daysMax = 11;
-        break;
-      case '8':
-      case '9':
-        baseRate = 450;
-        carrierName = 'Sul Cargas Mobiliário';
-        daysMin = 7;
-        daysMax = 14;
-        break;
-      case '4':
-      case '5':
-        baseRate = 490;
-        carrierName = 'Nordeste Linhas Especiais';
-        daysMin = 8;
-        daysMax = 16;
-        break;
-      default:
-        baseRate = 580;
-        carrierName = 'Transportadora de Cargas Especiais do Brasil';
-        daysMin = 10;
-        daysMax = 20;
-        break;
-    }
-
-    // Ajuste se o CEP de origem configurado pertencer à mesma macrorregião de destino
-    if (originPrefix === destPrefix && destPrefix !== '7') {
-      baseRate = Math.max(190, baseRate - 80);
-      daysMin = Math.max(2, daysMin - 2);
-      daysMax = Math.max(5, daysMax - 3);
-    }
-
-    const weightSurcharge = Math.max(0, (billableWeightKg - 20) * 4.5);
-    const finalPrice = Math.round(baseRate + weightSurcharge);
-
-    return [
-      {
-        serviceId: 'carrier_specialized',
-        serviceName: 'Transportadora Especializada (Seguro Total & Embalagem Caixa de Madeira)',
-        price: finalPrice,
-        estimatedDaysMin: daysMin,
-        estimatedDaysMax: daysMax,
-        carrierName,
-        isSpecializedFurniture: true,
-      },
-      {
-        serviceId: 'pickup_at_atelier',
-        serviceName: 'Retirada Direta no Ateliê TamborilArt',
-        price: 0,
-        estimatedDaysMin: 1,
-        estimatedDaysMax: 3,
-        carrierName: 'Ateliê TamborilArt — Iporá, GO',
-        isSpecializedFurniture: false,
-      },
-    ];
+    return calculateShippingLocal(cleanZip, totalWeightKg, options);
   }
 }
 

@@ -73,17 +73,18 @@ describe('Blindagem de Segurança Pré-Produção (PLANO-013)', () => {
     });
 
     // Tentativa de fraude simulando requisição alterada no Console (F12)
+    // Mesa Raiz de Ipê: cubagem (90*78*180)/6000 = 210.6 kg -> SP base 390 + (210.6 - 20)*4.5 = 1247.7 -> 1248
     const tamperedReq = new Request('https://site.local/api/checkout/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         orderNumber: 'PED-2026-TAMPER',
         status: 'paid',
-        paymentMethod: 'pix',
+        paymentMethod: 'concierge_whatsapp',
         couponCode: 'FAKE99',
         subtotal: 0.01,
         discount: 3499.99,
-        shippingCost: 24.9,
+        shippingCost: 0.01,
         total: 0.01,
         customer: {
           fullName: 'Cliente Teste',
@@ -99,7 +100,7 @@ describe('Blindagem de Segurança Pré-Produção (PLANO-013)', () => {
             state: 'SP',
           },
         },
-        shipping: { carrierName: 'Correios', price: 24.9 },
+        shipping: { carrierName: 'Falsa', price: 0.01 },
         items: [{ productId: 'prod-real-1', name: 'Falso', quantity: 1, unitPrice: 0.01 }],
       }),
     });
@@ -111,7 +112,8 @@ describe('Blindagem de Segurança Pré-Produção (PLANO-013)', () => {
     expect(sentToEncripta).not.toBeNull();
     expect(sentToEncripta!.subtotal).toBe(3500);
     expect(sentToEncripta!.discount_total).toBe(0);
-    expect(sentToEncripta!.total).toBe(3524.9);
+    expect(sentToEncripta!.shipping_total).toBe(1248);
+    expect(sentToEncripta!.total).toBe(4748);
     expect(sentToEncripta!.status).toBe('pending');
     expect((sentToEncripta!.payment as { status: string; paid_at: string | null }).status).toBe('pending');
     expect((sentToEncripta!.payment as { status: string; paid_at: string | null }).paid_at).toBeNull();
@@ -123,10 +125,12 @@ describe('Blindagem de Segurança Pré-Produção (PLANO-013)', () => {
     expect(json.summary).toEqual({
       subtotal: 3500,
       discount_total: 0,
-      shipping_total: 24.9,
-      total: 3524.9,
+      shipping_total: 1248,
+      total: 4748,
       currency: 'BRL',
       status: 'pending',
+      payment_status: 'pending',
+      shipping_quote_type: 'estimated',
     });
   });
 
